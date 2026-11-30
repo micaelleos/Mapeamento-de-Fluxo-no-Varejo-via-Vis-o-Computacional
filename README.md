@@ -1,0 +1,1 @@
+# Mapeamento-de-Fluxo-no-Varejo-via-Vis-o-Computacional
