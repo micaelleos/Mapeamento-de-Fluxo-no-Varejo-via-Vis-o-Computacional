@@ -1,0 +1,12 @@
+# Servidor RTSP que faz o papel do NVR da loja. Aceita qualquer caminho, inclusive no padrão
+# Hikvision (Streaming/Channels/101), para o processador usar exatamente as URLs de produção.
+logLevel: warn
+rtspAddress: :8554
+rtspTransports: [tcp]
+rtmp: no
+hls: no
+webrtc: no
+srt: no
+api: no
+paths:
+  all_others:

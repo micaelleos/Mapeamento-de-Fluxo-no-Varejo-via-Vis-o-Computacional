@@ -1,0 +1,56 @@
+# Modelo para uma loja real com NVR Intelbras. Credenciais vêm de variáveis de ambiente (.env).
+loja: loja_centro_01
+
+fonte:
+  tipo: nvr_ao_vivo          # ou nvr_gravacao (lote noturno, ver bloco "gravacao")
+  nvr:
+    marca: intelbras         # hikvision | intelbras | dahua | generico
+    host: 192.168.0.50
+    porta_rtsp: 554
+    porta_http: 80
+    usuario: ${NVR_USUARIO}
+    senha: ${NVR_SENHA}
+  substream: true            # configure o substream do NVR em 1280x720 @ 10 fps, H.264, sem smart codec
+  decodificador: ffmpeg_cuda
+  fps_amostragem: 2
+  gravacao:                  # usado com tipo: nvr_gravacao
+    inicio: "2026-12-01T09:00:00-03:00"
+    fim: "2026-12-01T21:00:00-03:00"
+    diretorio_temp: /var/lib/varejo/gravacoes
+
+cameras:
+  - {cam_id: entrada,        canal: 1}
+  - {cam_id: corredor_frios, canal: 3}
+  - {cam_id: caixas,         canal: 4}
+
+calibracao:
+  formato: homografias       # um JSON por câmera, gerado com scripts/calibrar_homografia.py
+  diretorio: configs/calibracao/loja_centro_01
+
+planta:
+  limites: [0, 32, 0, 18]    # metros, no sistema de coordenadas da planta baixa
+  px_por_m: 20
+
+detector:
+  tipo: yolo
+  modelo: /modelos/yolo11n_loja_ft.engine   # TensorRT gerado na própria máquina da loja
+  conf: 0.35
+  imgsz: 960
+
+zonas:
+  Entrada: [0, 6, 0, 18]
+  Hortifruti: [6, 16, 0, 9]
+  Frios: [16, 26, 0, 9]
+  Caixas: [26, 32, 0, 18]
+
+saida:
+  tipo: mqtt
+  mqtt:
+    host: mqtt.suaempresa.com.br
+    porta: 8883
+    tls: true
+    usuario: ${MQTT_USUARIO}
+    senha: ${MQTT_SENHA}
+    topico_base: varejo
+  buffer: /var/lib/varejo/buffer_{loja}.sqlite
+  status_cada_s: 30

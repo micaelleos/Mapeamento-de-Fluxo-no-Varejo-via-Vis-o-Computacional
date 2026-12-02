@@ -1,0 +1,89 @@
+# Loja + nuvem numa máquina só.
+#
+#   Demo (sem GPU, sem dataset):    docker compose up --build
+#   scene_071 via NVR simulado:     CONFIG=configs/scene_071_nvr.yaml VIDEOS_DIR=/dados/scene_071 \
+#                                   docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile nvr up --build
+#
+# Dashboard em http://localhost:8501
+
+x-app: &app
+  image: varejo-cv:leve
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+    args: {EXTRAS: "dashboard,nvr"}
+  volumes:
+    - ./dados:/dados
+    - ./configs:/app/configs
+  environment: &env
+    DADOS_DIR: /dados
+    MQTT_HOST: mqtt
+    NVR_HOST: nvr
+    NVR_PORTA: "8554"
+    TZ: America/Sao_Paulo
+  restart: unless-stopped
+
+services:
+  # ---------------------------------------------------------------- "nuvem"
+  mqtt:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ./docker/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    ports: ["1883:1883"]
+    restart: unless-stopped
+
+  ingestao:
+    <<: *app
+    command: varejo-ingestao --db /dados/varejo.sqlite --mqtt-host mqtt
+    depends_on: [mqtt]
+
+  dashboard:
+    <<: *app
+    command: streamlit run dashboard/app.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
+    environment:
+      <<: *env
+      VAREJO_DB: /dados/varejo.sqlite
+    ports: ["8501:8501"]
+    depends_on: [ingestao]
+
+  # ---------------------------------------------------------------- "loja"
+  preparar-demo:          # gera a cena sintética na primeira execução (só com o config de demo)
+    <<: *app
+    command:
+      - sh
+      - -c
+      - case "$$CONFIG" in *demo*) [ -f /dados/cena_sintetica/ground_truth.txt ] || python -m varejo_cv.sintetico /dados/cena_sintetica --duracao 60 ;; esac
+    environment:
+      <<: *env
+      CONFIG: ${CONFIG:-configs/demo_sintetica.yaml}
+    restart: "no"
+
+  processador:
+    <<: *app
+    image: varejo-cv:processador
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args: {EXTRAS: "yolo,nvr"}
+    command: varejo-processador --config ${CONFIG:-configs/demo_sintetica.yaml}
+    environment:
+      <<: *env
+      MODELO_YOLO: ${MODELO_YOLO:-yolo11n.pt}
+      DECODIFICADOR: ${DECODIFICADOR:-opencv}
+    depends_on:
+      mqtt: {condition: service_started}
+      preparar-demo: {condition: service_completed_successfully}
+
+  # NVR simulado: MediaMTX + vídeos publicados em loop com URLs no padrão Hikvision
+  nvr:
+    image: bluenviron/mediamtx:1.12.3
+    volumes:
+      - ./simulador_nvr/mediamtx.yml:/mediamtx.yml:ro
+    ports: ["8554:8554"]
+    profiles: [nvr]
+
+  simulador:
+    <<: *app
+    command: python simulador_nvr/publicar_videos.py --config ${CONFIG:-configs/scene_071_nvr.yaml} --videos ${VIDEOS_DIR:-/dados/scene_071} --servidor nvr:8554
+    depends_on: [nvr]
+    profiles: [nvr]
