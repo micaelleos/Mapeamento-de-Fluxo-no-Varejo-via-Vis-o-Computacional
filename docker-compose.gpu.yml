@@ -1,0 +1,11 @@
+# Dá ao processador acesso à placa NVIDIA (requer driver + NVIDIA Container Toolkit no host).
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up
+services:
+  processador:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, video]   # "video" libera o NVDEC para DECODIFICADOR=ffmpeg_cuda

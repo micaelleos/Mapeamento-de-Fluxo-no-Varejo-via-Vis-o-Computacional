@@ -1,0 +1,44 @@
+# Demonstração sem GPU e sem dataset: cena sintética + detector simulado a partir do gabarito.
+# Gere a cena antes:  python -m varejo_cv.sintetico dados/cena_sintetica --duracao 60
+loja: demo_sintetica
+
+fonte:
+  tipo: arquivos
+  diretorio: ${DADOS_DIR:-dados}/cena_sintetica
+  fps_amostragem: 2
+  tempo_real: true          # entrega os frames no ritmo do relógio, como câmeras ao vivo
+  repetir: true             # recomeça o vídeo ao terminar: fluxo contínuo para o dashboard
+
+cameras:
+  - {cam_id: camera_0644, canal: 1}
+  - {cam_id: camera_0645, canal: 2}
+  - {cam_id: camera_0646, canal: 3}
+  - {cam_id: camera_0647, canal: 4}
+
+calibracao:
+  formato: nvidia
+  arquivo: ${DADOS_DIR:-dados}/cena_sintetica/calibration_2025_format.json
+
+planta:
+  limites: [0, 20, 0, 12]
+  px_por_m: 25
+
+detector:
+  tipo: gt
+  gt:
+    arquivo: ${DADOS_DIR:-dados}/cena_sintetica/ground_truth.txt
+    ruido_px: 3
+    taxa_falha: 0.05
+
+zonas:
+  Entrada: [0, 6, 0, 6]
+  Gondola_A: [6, 14, 0, 6]
+  Caixa: [14, 20, 0, 6]
+  Promocoes: [0, 10, 6, 12]
+  Gondola_B: [10, 20, 6, 12]
+
+saida:
+  tipo: mqtt
+  mqtt: {host: "${MQTT_HOST:-localhost}", porta: 1883, topico_base: varejo}
+  buffer: ${DADOS_DIR:-dados}/buffer_{loja}.sqlite
+  status_cada_s: 5

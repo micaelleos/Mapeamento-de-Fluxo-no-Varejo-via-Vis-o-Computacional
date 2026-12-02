@@ -1,0 +1,44 @@
+# scene_071 como se fosse uma loja real: os vídeos são publicados pelo simulador de NVR (MediaMTX)
+# com URLs no padrão Hikvision, e o processador lê por RTSP, ao vivo.
+loja: scene_071_nvr
+
+fonte:
+  tipo: nvr_ao_vivo
+  nvr:
+    marca: hikvision
+    host: ${NVR_HOST:-localhost}
+    porta_rtsp: ${NVR_PORTA:-8554}
+    usuario: ${NVR_USUARIO:-}
+    senha: ${NVR_SENHA:-}
+  substream: false           # o simulador publica um stream só (o "principal")
+  decodificador: ${DECODIFICADOR:-opencv}   # opencv | ffmpeg | ffmpeg_cuda (NVDEC na placa NVIDIA)
+  fps_amostragem: 2
+  tolerancia_sinc_s: 0.25
+
+cameras:
+  - {cam_id: camera_0644, canal: 1}
+  - {cam_id: camera_0645, canal: 2}
+  - {cam_id: camera_0646, canal: 3}
+  - {cam_id: camera_0647, canal: 4}
+
+calibracao:
+  formato: nvidia
+  arquivo: ${DADOS_DIR:-dados}/scene_071/calibration_2025_format.json
+
+planta:
+  limites: auto
+  ground_truth: ${DADOS_DIR:-dados}/scene_071/ground_truth.txt
+  px_por_m: 20
+
+detector:
+  tipo: yolo
+  modelo: ${MODELO_YOLO:-yolo11n.pt}
+  conf: 0.35
+  imgsz: 960
+
+zonas: auto
+
+saida:
+  tipo: mqtt
+  mqtt: {host: "${MQTT_HOST:-localhost}", porta: 1883, topico_base: varejo}
+  buffer: ${DADOS_DIR:-dados}/buffer_{loja}.sqlite

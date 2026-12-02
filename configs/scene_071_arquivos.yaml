@@ -1,0 +1,39 @@
+# scene_071 lida direto dos .mp4 (modo lote, o mais rápido possível). Mesmo fluxo do notebook.
+# Baixe a cena:  python scripts/baixar_cena.py --destino dados/scene_071
+loja: scene_071
+
+fonte:
+  tipo: arquivos
+  diretorio: ${DADOS_DIR:-dados}/scene_071
+  fps_amostragem: 2
+  inicio_s: 0
+  duracao_s: 120
+  relogio_inicio: "2026-12-01T10:00:00-03:00"   # horário "real" atribuído ao frame 0
+
+cameras:   # comece com poucas; até 16 (camera_0635 ... camera_0650)
+  - {cam_id: camera_0644, canal: 10}
+  - {cam_id: camera_0645, canal: 11}
+  - {cam_id: camera_0646, canal: 12}
+  - {cam_id: camera_0647, canal: 13}
+
+calibracao:
+  formato: nvidia
+  arquivo: ${DADOS_DIR:-dados}/scene_071/calibration_2025_format.json
+
+planta:
+  limites: auto
+  ground_truth: ${DADOS_DIR:-dados}/scene_071/ground_truth.txt   # usado só para definir os limites
+  px_por_m: 20
+
+detector:
+  tipo: yolo
+  modelo: ${MODELO_YOLO:-yolo11n.pt}     # troque pelo best.pt do fine-tuning ou por um .engine
+  conf: 0.35
+  imgsz: 960
+
+zonas: auto
+
+saida:
+  tipo: mqtt
+  mqtt: {host: "${MQTT_HOST:-localhost}", porta: 1883, topico_base: varejo}
+  buffer: ${DADOS_DIR:-dados}/buffer_{loja}.sqlite

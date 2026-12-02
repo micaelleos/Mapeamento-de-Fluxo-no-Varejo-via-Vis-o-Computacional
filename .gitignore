@@ -1,0 +1,16 @@
+# dados, modelos e saídas
+dados/
+logs/
+runs/
+*.pt
+*.engine
+*.onnx
+configs/calibracao/**/*.conferencia.jpg
+.env
+
+# python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
