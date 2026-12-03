@@ -4,4 +4,4 @@ Pipeline: câmeras/NVR → detecção (YOLO) → projeção homográfica na plan
 rastreamento no plano → métricas (mapa de calor, permanência, KPIs por zona).
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

@@ -1,50 +1,76 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Constituição — Mapeamento de Fluxo no Varejo via Visão Computacional
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Simplicidade de MVP
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- Este é um projeto de pós-graduação, MVP e demonstração. A solução mais simples que funciona na
+  demo é a preferida; robustez de produção só entra quando a demo precisar dela.
+- Novos serviços, dependências obrigatórias ou camadas de abstração DEVEM ter um motivo concreto
+  na funcionalidade atual, não em um cenário futuro hipotético.
+- Código provisório ou atalhos são aceitáveis se estiverem marcados (comentário ou nota na spec).
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+**Justificativa**: o objetivo é mostrar o pipeline funcionando de ponta a ponta, não operar em escala.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. A Demo Roda em Qualquer Máquina
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+- A demo sintética (`docker compose up` ou `scripts/demo_sem_docker.sh`) DEVE continuar
+  funcionando sem GPU, sem o dataset `scene_071` e sem hardware de NVR.
+- `pytest` DEVE continuar passando com a cena sintética e o `DetectorGT`. Testes novos são
+  recomendados para lógica central (geometria, fusão, rastreamento, analytics), não obrigatórios
+  para toda mudança.
+- Dependências pesadas (YOLO, Streamlit, NVR) ficam em extras opcionais.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+**Justificativa**: quem avalia ou contribui com o projeto nem sempre tem GPU ou o dataset.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. A Planta em Metros é a Referência
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- Fusão, rastreamento e analytics trabalham em coordenadas da planta, em metros, via homografia
+  imagem → piso. É isso que mantém o ID ao trocar de câmera e evita contagem duplicada.
+- A fusão multicâmera não une duas detecções da mesma câmera.
+- Ao mexer em projeção, fusão ou rastreamento, vale conferir o resultado contra o gabarito
+  (`ground_truth.py`).
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+**Justificativa**: é a ideia central do projeto; quebrá-la invalida a demo.
+
+### IV. Privacidade com Bom Senso
+
+- O fluxo principal loja → nuvem continua baseado em metadados (`track_id`, `x`, `y`).
+- Imagens, frames ou recortes PODEM sair da loja e aparecer no dashboard quando a funcionalidade
+  precisar (ex.: visualizar câmeras, depurar detecções).
+- O sistema NÃO DEVE identificar pessoas (reconhecimento facial, biometria, vínculo de `track_id`
+  com identidade de cliente).
+- Credenciais (NVR, broker, banco) ficam em variáveis de ambiente / `.env`, nunca em YAML,
+  código ou commits.
+
+**Justificativa**: a demo precisa ser visual e prática; o limite que importa é não identificar
+pessoas nem vazar segredos.
+
+## Restrições Técnicas
+
+- Python ≥ 3.10; pacote `varejo_cv` em `src/`; serviços como console scripts.
+- Código, identificadores, comentários, configurações e documentação em português, seguindo o
+  vocabulário existente (`fonte`, `instante`, `planta`, `rastreamento`, `loja`).
+- Parâmetros ajustáveis têm padrão em `PADRAO` (`config.py`) e são sobrescritos por YAML em
+  `configs/`.
+- Mudanças no formato de `mensagens.py` atualizam juntos o processador, a ingestão e o dashboard.
+- Boas práticas já existentes (caixa de saída MQTT, reconexão RTSP, sincronismo por horário)
+  devem ser preservadas quando possível, mas não são requisito para funcionalidades novas.
+
+## Fluxo de Desenvolvimento e Qualidade
+
+- Funcionalidades maiores podem seguir o fluxo Spec Kit (`/speckit-specify` → `/speckit-plan` →
+  `/speckit-tasks` → `/speckit-implement`); mudanças pequenas podem ir direto.
+- Mudanças entram por branch e pull request para `main`.
+- Antes do merge: `pytest` verde e a demo sintética funcionando; README/`CLAUDE.md` atualizados se
+  comandos ou configuração mudarem.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- Esta constituição orienta as decisões do projeto; a orientação do dia a dia fica em `CLAUDE.md`.
+- Emendas são feitas por pull request que altera `.specify/memory/constitution.md` com uma breve
+  motivação.
+- Versionamento semântico: MAJOR para remover ou redefinir princípio; MINOR para princípio ou seção
+  nova; PATCH para ajustes de redação.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 2.0.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03

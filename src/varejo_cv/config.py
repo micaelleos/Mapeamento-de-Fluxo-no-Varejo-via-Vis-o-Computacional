@@ -50,6 +50,15 @@ PADRAO: dict[str, Any] = {
         "jsonl": "dados/saida_{loja}.jsonl",
         "status_cada_s": 10.0,
     },
+    # --- servidor da loja (varejo-loja) ---------------------------------------------------
+    "loja_servidor": {"status_cada_s": 5.0, "jpg_lado_max": 640, "jpg_qualidade": 70, "espera_erro_s": 10.0},
+    # --- backend (varejo-backend) ---------------------------------------------------------
+    "backend": {"offline_apos_s": 15.0, "status_persistir_cada_s": 60.0, "historico_status": 180,
+                "trilha_ao_vivo_s": 10.0, "fila_pre_cena": 50, "cache_analise_s": 30.0,
+                "client_id": "varejo-backend"},
+    "armazenamento": {"tipo": "memoria", "credenciais": None, "projeto": None},   # memoria | firestore
+    "auth": {"modo": "firebase"},                                                # firebase | desligado
+    "api": {"host": "0.0.0.0", "porta": 8080, "cors_origens": []},
 }
 
 _VAR = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")

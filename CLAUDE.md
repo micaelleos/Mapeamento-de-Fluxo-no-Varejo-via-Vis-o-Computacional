@@ -17,11 +17,20 @@ pytest tests/test_geometria.py::test_rastreador_mantem_ids   # single test
 
 # Full demo without Docker (amqtt broker + ingestão + processador + dashboard on :8501)
 pip install -e ".[dashboard,dev]" && bash scripts/demo_sem_docker.sh
-# Full demo with Docker
-docker compose up --build
+# Full legacy demo with Docker (Streamlit)
+docker compose --profile legado up --build
 
 # Generate the synthetic scene used by the demo config
 python -m varejo_cv.sintetico dados/cena_sintetica --duracao 60
+
+# New split architecture (v0.2): store publishes detections, backend projects/tracks/serves API
+pip install -e ".[backend,dev]"
+varejo-backend --config configs/backend_local.yaml            # API :8080, in-memory storage, auth off
+varejo-loja --config servidor_loja/config_exemplo.yaml        # store server (DetectorGT by default)
+docker compose up --build                                     # mqtt + backend + loja (legacy: --profile legado)
+cd frontend && npm install && npm run dev                     # React site :5173 (no Firebase env = local mode, no login)
+npm run build                                                 # tsc --noEmit + vite build (the only frontend check)
+make ajuda                                                    # deploy targets (deploy/env): primeiro-deploy, deploy, deploy-backend, deploy-frontend
 
 # Services (console scripts from pyproject)
 varejo-processador --config configs/demo_sintetica.yaml [--saida jsonl] [--mqtt-host H] [--max-instantes N]
@@ -32,6 +41,15 @@ VAREJO_DB=dados/varejo.sqlite streamlit run dashboard/app.py
 No linter/formatter is configured.
 
 ## Architecture
+
+**v0.2 split (current)** — roadmap in `docs/roadmap.md`, spec/plan/contracts in `specs/001-backend-ingestao-loja/`:
+- `loja/servico.py` (`ServidorLoja`, runs on Colab/GPU): source → detector → MQTT contract v2 (`mensagens.py`: `deteccoes`, retained `cena` with one JPEG per camera, `status` every 5 s, `conexao` with Last Will; subscribes retained `comando` — pause ends the session, resume opens a NEW session with `ts0=now`).
+- `backend/` (Cloud Run, exactly 1 instance): `assinante.py` routes MQTT to `estado.EstadoLoja` (per store: dedupe by `(sessao, ts)`, `Processador(sem_detector=True).preparar_cena/processar_deteccoes`, live state, per-minute buffer → `repositorio` (`RepositorioMemoria` | `RepositorioFirestore`, flattened arrays because Firestore rejects nested arrays), status/online with 15 s timeout); `analise.py` reproduces the Streamlit KPI sequence (parity test); `api.py` FastAPI with Firebase ID-token auth (`auth.modo: desligado` only allowed with memory storage).
+- `frontend/` (Vite + React + TS, VIZORA design from `docs/design-frontend/`): talks ONLY to the backend API (incl. `GET/PUT /config`, `GET /imagens`); never to Firestore (`firestore.rules` deny all). Firebase Auth only when `VITE_FIREBASE_API_KEY` is set. `PlantaCanvas` draws plan/heatmap/zones/people in meters; row 0 = y min (y grows downward), same as the backend images.
+- Cloud: `servidor_loja/colab.ipynb` (Drive → YOLO GPU → EMQX, creds from Colab Secrets) and `deploy/cloud_run.sh` + `deploy/README.md` (Cloud Run min=max=1, `--no-cpu-throttling`, Secret Manager).
+- Config keys: `loja_servidor.*`, `backend.*`, `armazenamento`, `auth`, `api` in `PADRAO` (`loja` is the store id string, not a section).
+
+**Legacy (v0.1, still supported)** — everything at the store:
 
 Two deployable sides, connected only by metadata messages (no images leave the store):
 

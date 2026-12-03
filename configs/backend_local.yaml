@@ -1,0 +1,27 @@
+# Backend local (sem nuvem): armazenamento em memória e API sem autenticação.
+#   varejo-backend --config configs/backend_local.yaml          → http://localhost:8080
+loja: demo_sintetica
+
+calibracao:          # calibração inicial; o upload pelo site (POST .../calibracao) sobrescreve
+  formato: nvidia
+  arquivo: ${DADOS_DIR:-dados}/cena_sintetica/calibration_2025_format.json
+
+planta:
+  limites: [0, 20, 0, 12]
+  px_por_m: 25
+
+zonas:
+  Entrada: [0, 6, 0, 6]
+  Gondola_A: [6, 14, 0, 6]
+  Caixa: [14, 20, 0, 6]
+  Promocoes: [0, 10, 6, 12]
+  Gondola_B: [10, 20, 6, 12]
+
+saida:
+  mqtt: {host: "${MQTT_HOST:-localhost}", porta: "${MQTT_PORTA_LOCAL:-1883}", tls: false, topico_base: varejo}
+
+armazenamento: {tipo: memoria}
+auth: {modo: desligado}
+api:
+  porta: 8080
+  cors_origens: ["http://localhost:5173"]

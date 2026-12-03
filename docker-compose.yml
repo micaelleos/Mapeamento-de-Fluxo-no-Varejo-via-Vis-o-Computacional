@@ -1,6 +1,10 @@
 # Loja + nuvem numa máquina só.
 #
-#   Demo (sem GPU, sem dataset):    docker compose up --build
+#   Arquitetura nova (loja → MQTT → backend):   docker compose up --build
+#     API do backend em http://localhost:8080 (memória, sem autenticação)
+#   Arquitetura antiga (Streamlit):             docker compose --profile legado up --build
+#
+#   Demo legado (sem GPU, sem dataset):    docker compose --profile legado up --build
 #   scene_071 via NVR simulado:     CONFIG=configs/scene_071_nvr.yaml VIDEOS_DIR=/dados/scene_071 \
 #                                   docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile nvr up --build
 #
@@ -32,13 +36,53 @@ services:
     ports: ["1883:1883"]
     restart: unless-stopped
 
+  backend:
+    image: varejo-cv:backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      CONFIG: configs/backend_local.yaml
+      DADOS_DIR: /dados
+      MQTT_HOST: mqtt
+      TZ: America/Sao_Paulo
+    volumes:
+      - ./dados:/dados
+      - ./configs:/app/configs
+    ports: ["8080:8080"]
+    depends_on:
+      mqtt: {condition: service_started}
+      preparar-demo: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+  loja:
+    image: varejo-cv:loja-leve
+    build:
+      context: .
+      dockerfile: servidor_loja/Dockerfile
+      args: {EXTRAS: ""}          # detector simulado; use EXTRAS=loja para YOLO
+    environment:
+      CONFIG: servidor_loja/config_exemplo.yaml
+      DADOS_DIR: /dados
+      MQTT_HOST: mqtt
+      MQTT_PORTA: "1883"
+      MQTT_TLS: "false"
+      TZ: America/Sao_Paulo
+    volumes:
+      - ./dados:/dados
+    depends_on:
+      backend: {condition: service_started}
+    restart: unless-stopped
+
   ingestao:
     <<: *app
+    profiles: [legado]
     command: varejo-ingestao --db /dados/varejo.sqlite --mqtt-host mqtt
     depends_on: [mqtt]
 
   dashboard:
     <<: *app
+    profiles: [legado]
     command: streamlit run dashboard/app.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
     environment:
       <<: *env
@@ -55,11 +99,12 @@ services:
       - case "$$CONFIG" in *demo*) [ -f /dados/cena_sintetica/ground_truth.txt ] || python -m varejo_cv.sintetico /dados/cena_sintetica --duracao 60 ;; esac
     environment:
       <<: *env
-      CONFIG: ${CONFIG:-configs/demo_sintetica.yaml}
+      CONFIG: ${CONFIG_DEMO:-configs/demo_sintetica.yaml}
     restart: "no"
 
   processador:
     <<: *app
+    profiles: [legado]
     image: varejo-cv:processador
     build:
       context: .

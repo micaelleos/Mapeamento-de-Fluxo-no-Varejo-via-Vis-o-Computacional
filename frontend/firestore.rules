@@ -1,0 +1,9 @@
+rules_version = '2';
+// O site não acessa o Firestore: tudo passa pela API do backend (Admin SDK ignora estas regras).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
