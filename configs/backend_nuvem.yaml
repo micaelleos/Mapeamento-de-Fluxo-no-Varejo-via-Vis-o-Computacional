@@ -1,0 +1,33 @@
+# Backend na nuvem: Firestore + Firebase Auth + EMQX (TLS). Credenciais só por variáveis de ambiente.
+#   varejo-backend --config configs/backend_nuvem.yaml
+loja: ${LOJA:-demo_sintetica}
+
+calibracao:          # opcional: calibração inicial embarcada na imagem; o upload pelo site sobrescreve
+  formato: nvidia
+  arquivo: ${CALIBRACAO_ARQUIVO:-}
+
+planta:
+  limites: "${PLANTA_LIMITES:-auto}"
+  px_por_m: 25
+
+zonas: auto          # zonas reais ficam no Firestore (editadas pelo site)
+
+saida:
+  mqtt:
+    host: ${MQTT_HOST}
+    porta: ${MQTT_PORTA:-8883}
+    tls: ${MQTT_TLS:-true}
+    usuario: ${MQTT_USUARIO_BACKEND}
+    senha: ${MQTT_SENHA_BACKEND}
+    topico_base: varejo
+
+armazenamento:
+  tipo: firestore
+  projeto: ${FIREBASE_PROJETO:-}
+  credenciais: ${GOOGLE_APPLICATION_CREDENTIALS:-}
+
+auth:
+  modo: firebase
+  permitidos: ${AUTH_PERMITIDOS:-}     # e-mails ou @dominio separados por vírgula (obrigatório com login Google)
+api:
+  cors_origens: ${CORS_ORIGENS:-}

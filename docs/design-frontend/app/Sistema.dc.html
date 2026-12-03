@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>VIZORA · Saúde do sistema</title>
+<script src="../support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&amp;family=Roboto:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;background:#F4F5F7}
+a{color:#0B1220}a:hover{color:#7A5CFF}
+.menu a{display:flex;align-items:center;gap:12px;color:#C9D1DE;text-decoration:none;padding:12px 14px;border-radius:8px;font-size:15px;font-weight:500}
+.menu a:hover{background:#16213A;color:#FFFFFF}
+td,th{padding:12px 14px;text-align:left;border-bottom:1px solid #E5E7EB}
+.ok,.aviso,.erro{display:inline-flex;align-items:center;gap:6px;font-weight:500;border-radius:999px;padding:3px 10px;font-size:13px}
+.ok{background:#E3F8EE;color:#0B5A36}.aviso{background:#FFF2D6;color:#7A4B00}.erro{background:#FDE4E1;color:#8E1B10}
+</style>
+</helmet>
+<div style="font-family: Roboto, sans-serif; color: #0B1220; background: #F4F5F7; display: flex; flex-wrap: wrap; min-height: 100vh">
+
+<aside style="flex: 1 1 220px; max-width: 100%; background: #0B1220; padding: 24px 16px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 28px">
+<svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="#00D1FF" stroke-width="3" stroke-linecap="round"><path d="M4 14V6h8"/><path d="M36 6h8v8"/><path d="M44 34v8h-8"/><path d="M12 42H4v-8"/><path d="M8 24c4-7 9.5-11 16-11s12 4 16 11c-4 7-9.5 11-16 11S12 31 8 24z"/></g><circle cx="24" cy="24" r="5.5" fill="#00D1FF"/></svg>
+<span style="font-family: Montserrat, sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.06em; color: #FFFFFF">VIZORA</span>
+</div>
+<nav class="menu" style="display: flex; flex-direction: column; gap: 4px">
+<a href="Visao.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Visão geral</a>
+<a href="Zonas.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18" stroke-dasharray="3 3"/></svg>Zonas</a>
+<a href="Sistema.dc.html" aria-current="page" style="background: #16213A; color: #FFFFFF; box-shadow: inset 3px 0 0 #00D1FF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00D1FF" stroke-width="1.8" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Saúde do sistema</a>
+<a href="/Main.dc.html" style="margin-top: 24px; font-size: 14px; color: #9AA6BA">← Voltar ao site</a>
+</nav>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px 40px; box-sizing: border-box">
+<h1 style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 700; font-size: 28px">Saúde do sistema · Loja Centro</h1>
+<p style="margin: 6px 0 0; font-size: 14px; color: #475569">Computador da loja e envio para a nuvem · <span style="font-weight: 500; color: #5B3FE0">dados de demonstração</span></p>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 24px">
+<div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px"><div style="font-size: 13px; color: #475569">Processador da loja</div><div style="margin-top: 10px"><span class="ok"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Em operação</span></div><div style="font-size: 12px; color: #64748B; margin-top: 10px">Versão 0.1.0 · modelo yolo11n_loja_ft</div></div>
+<div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px"><div style="font-size: 13px; color: #475569">Última mensagem recebida</div><div style="font-family: Montserrat, sans-serif; font-weight: 700; font-size: 28px; margin-top: 4px">3 s atrás</div><div style="font-size: 12px; color: #64748B">MQTT com TLS</div></div>
+<div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px"><div style="font-size: 13px; color: #475569">Latência por instante</div><div style="font-family: Montserrat, sans-serif; font-weight: 700; font-size: 28px; margin-top: 4px">48 ms</div><div style="font-size: 12px; color: #64748B">p95: 71 ms · 16 câmeras</div></div>
+<div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px"><div style="font-size: 13px; color: #475569">Fila de envio na loja</div><div style="font-family: Montserrat, sans-serif; font-weight: 700; font-size: 28px; margin-top: 4px">0</div><div style="font-size: 12px; color: #64748B">mensagens pendentes</div></div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px">
+<section style="flex: 3 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+<h2 style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 600; font-size: 18px">Câmeras</h2>
+<span style="font-size: 13px; color: #475569">14 conectadas · 1 reconectando · 1 sem sinal</span>
+</div>
+<div style="overflow-x: auto; margin-top: 12px">
+<table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px">
+<thead><tr style="font-size: 12px; color: #475569"><th>Câmera</th><th>Canal NVR</th><th>Status</th><th>Último frame</th><th>Reconexões hoje</th></tr></thead>
+<tbody>
+<tr><td style="font-weight: 500">Entrada</td><td>1</td><td><span class="ok">● Conectada</span></td><td>0,1 s</td><td>0</td></tr>
+<tr><td style="font-weight: 500">Hortifruti A</td><td>2</td><td><span class="ok">● Conectada</span></td><td>0,1 s</td><td>0</td></tr>
+<tr><td style="font-weight: 500">Hortifruti B</td><td>3</td><td><span class="aviso">◐ Reconectando</span></td><td>2,4 s</td><td>3</td></tr>
+<tr><td style="font-weight: 500">Frios</td><td>4</td><td><span class="ok">● Conectada</span></td><td>0,1 s</td><td>0</td></tr>
+<tr><td style="font-weight: 500">Corredor 5</td><td>7</td><td><span class="erro">✕ Sem sinal</span></td><td>18 min</td><td>12</td></tr>
+<tr><td style="font-weight: 500">Caixas</td><td>9</td><td><span class="ok">● Conectada</span></td><td>0,1 s</td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin: 10px 0 0; font-size: 13px; color: #475569">Mostrando 6 de 16. Câmeras sem sinal ficam de fora da contagem até voltarem.</p>
+</section>
+
+<section style="flex: 2 1 320px; min-width: 0; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 20px">
+<h2 style="margin: 0 0 12px; font-family: Montserrat, sans-serif; font-weight: 600; font-size: 18px">Eventos recentes</h2>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-size: 14px">
+<li style="display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E5E7EB"><span style="flex: none; width: 48px; color: #64748B">13:58</span><span><strong>Hortifruti B</strong> perdeu o sinal; reconectando.</span></li>
+<li style="display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E5E7EB"><span style="flex: none; width: 48px; color: #64748B">13:40</span><span><strong>Corredor 5</strong> sem sinal há mais de 15 min. Verifique o canal 7 no NVR.</span></li>
+<li style="display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E5E7EB"><span style="flex: none; width: 48px; color: #64748B">11:12</span><span>Internet instável por 4 min. <strong>480 mensagens</strong> guardadas e enviadas depois.</span></li>
+<li style="display: flex; gap: 12px; padding: 12px 0"><span style="flex: none; width: 48px; color: #64748B">09:00</span><span>Processador iniciado com 16 câmeras.</span></li>
+</ol>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

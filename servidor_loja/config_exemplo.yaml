@@ -1,0 +1,44 @@
+# Servidor da loja: lê os vídeos, detecta pessoas e publica por MQTT (contrato v2).
+#   varejo-loja --config servidor_loja/config_exemplo.yaml
+# Demo: cena sintética + detector simulado (sem GPU). Gere antes:
+#   python -m varejo_cv.sintetico dados/cena_sintetica --duracao 60
+loja: demo_sintetica
+
+fonte:
+  tipo: arquivos
+  diretorio: ${DADOS_DIR:-dados}/cena_sintetica      # <diretorio>/<cam_id>/video.mp4 (ou "video:" por câmera)
+  fps_amostragem: 2
+  tempo_real: true
+  repetir: true
+
+cameras:
+  - {cam_id: camera_0644, canal: 1}
+  - {cam_id: camera_0645, canal: 2}
+  - {cam_id: camera_0646, canal: 3}
+  - {cam_id: camera_0647, canal: 4}
+
+# Calibração só é usada pelo detector simulado; a projeção acontece no backend.
+calibracao:
+  formato: nvidia
+  arquivo: ${DADOS_DIR:-dados}/cena_sintetica/calibration_2025_format.json
+
+detector:
+  tipo: gt
+  gt: {arquivo: "${DADOS_DIR:-dados}/cena_sintetica/ground_truth.txt", ruido_px: 3, taxa_falha: 0.05}
+# YOLO de verdade (Colab/GPU): pip install -e ".[loja]"
+# detector:
+#   tipo: yolo
+#   modelo: yolo11s.pt
+#   conf: 0.35
+#   imgsz: 960
+#   device: cuda:0
+
+saida:
+  mqtt:
+    host: ${MQTT_HOST:-localhost}
+    porta: ${MQTT_PORTA:-1883}
+    tls: ${MQTT_TLS:-false}           # EMQX: porta 8883, tls true
+    usuario: ${MQTT_USUARIO:-}
+    senha: ${MQTT_SENHA:-}
+    topico_base: varejo
+  buffer: ${DADOS_DIR:-dados}/buffer_loja_{loja}.sqlite

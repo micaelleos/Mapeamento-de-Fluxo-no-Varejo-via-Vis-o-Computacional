@@ -25,6 +25,31 @@ por pessoa por instante. Isso reduz o risco de privacidade (LGPD) e cabe em qual
 
 ---
 
+## Arquitetura v0.2: loja (Colab/GPU) → MQTT → backend → frontend
+
+A partir da v0.2 o sistema está dividido em serviços (roteiro em [`docs/roadmap.md`](docs/roadmap.md)):
+
+| Parte | Onde roda | O que faz | Pasta |
+|---|---|---|---|
+| **Servidor da loja** (`varejo-loja`) | Google Colab (GPU), PC ou Docker | lê os vídeos, roda o YOLO e publica as detecções por MQTT | [`servidor_loja/`](servidor_loja/) |
+| **Broker MQTT** | EMQX Serverless (TLS) ou mosquitto/amqtt local | transporte | — |
+| **Backend** (`varejo-backend`) | Cloud Run ou Docker | homografia, fusão, rastreamento, análises, Firestore e API | [`backend/`](backend/) |
+| **Frontend** | Firebase Hosting | site React com login, painéis e configurações | [`frontend/`](frontend/) |
+
+Teste local, sem GPU e sem nuvem:
+
+```bash
+docker compose up --build                 # broker + backend (:8080) + loja simulada
+curl localhost:8080/api/lojas/demo_sintetica/ao-vivo
+cd frontend && npm install && npm run dev   # site em http://localhost:5173 (modo local, sem login)
+```
+
+Na nuvem: o passo a passo está em [`deploy/README.md`](deploy/README.md) (Cloud Run, Firestore e
+Firebase Auth). O servidor da loja no Colab usa o notebook
+[`servidor_loja/colab.ipynb`](servidor_loja/colab.ipynb).
+
+O Streamlit e a ingestão SQLite continuam disponíveis como legado (`docker compose --profile legado up`).
+
 ## Como funciona
 
 | Etapa | O que faz | Código |
@@ -75,7 +100,7 @@ Gera uma cena sintética (4 câmeras, 8 pessoas) e usa um detector simulado a pa
 para ver o sistema inteiro funcionando:
 
 ```bash
-docker compose up --build            # dashboard em http://localhost:8501
+docker compose --profile legado up --build   # dashboard em http://localhost:8501
 ```
 
 Sem Docker:

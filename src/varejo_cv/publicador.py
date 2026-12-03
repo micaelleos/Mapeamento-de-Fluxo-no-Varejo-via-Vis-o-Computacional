@@ -52,6 +52,11 @@ class CaixaDeSaida:
             self._con.close()
 
 
+def _verdadeiro(v) -> bool:
+    """Aceita bool ou texto vindo de variável de ambiente ("true", "1", "sim")."""
+    return v if isinstance(v, bool) else str(v).strip().lower() in ("1", "true", "sim", "yes", "on")
+
+
 class Publicador:
     def publicar(self, topico: str, payload: dict, retain=False): ...
     def pendentes(self) -> int: return 0
@@ -78,16 +83,25 @@ class PublicadorJSONL(Publicador):
 
 class PublicadorMQTT(Publicador):
     def __init__(self, host="localhost", porta=1883, usuario=None, senha=None, tls=False,
-                 client_id=None, buffer="dados/buffer.sqlite", lote=200, **_):
+                 client_id=None, buffer="dados/buffer.sqlite", lote=200,
+                 ultima_vontade: tuple[str, str] | None = None,
+                 online_ao_conectar: tuple[str, str] | None = None, **_):
+        """``ultima_vontade`` = (tópico, texto) publicado retido pelo broker se a conexão cair sem aviso;
+        ``online_ao_conectar`` = (tópico, texto) publicado retido a cada conexão."""
         import paho.mqtt.client as mqtt
         self.caixa = CaixaDeSaida(buffer)
         self.lote = lote
+        self._assinaturas: dict[str, callable] = {}
+        self._online = online_ao_conectar
         self._cliente = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
                                     client_id=client_id or f"varejo-{uuid.uuid4().hex[:8]}")
         if usuario:
             self._cliente.username_pw_set(usuario, senha)
-        if tls:
+        if _verdadeiro(tls):
             self._cliente.tls_set(cert_reqs=ssl.CERT_REQUIRED)
+        if ultima_vontade:
+            self._cliente.will_set(ultima_vontade[0], ultima_vontade[1], qos=1, retain=True)
+        self._cliente.on_message = self._ao_receber
         self._cliente.reconnect_delay_set(1, 30)
         self._conectado = threading.Event()
         self._cliente.on_connect = self._ao_conectar
@@ -102,12 +116,46 @@ class PublicadorMQTT(Publicador):
     def _ao_conectar(self, cliente, userdata, flags, codigo, props=None):
         if not codigo.is_failure:
             log.info("MQTT conectado a %s:%s", self.host, self.porta)
+            for topico in self._assinaturas:
+                cliente.subscribe(topico, qos=1)
+            if self._online:
+                cliente.publish(self._online[0], self._online[1], qos=1, retain=True)
             self._conectado.set()
         else:
             log.warning("MQTT recusou a conexão: %s", codigo)
 
     def publicar(self, topico, payload, retain=False):
         self.caixa.adicionar(topico, json.dumps(payload, ensure_ascii=False, separators=(",", ":")), retain)
+
+    def publicar_direto(self, topico: str, payload, retain=False, qos=0) -> bool:
+        """Sem caixa de saída (status, conexão): se estiver desconectado, a mensagem é descartada."""
+        if not self._conectado.is_set():
+            return False
+        texto = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False,
+                                                                    separators=(",", ":"))
+        try:
+            return self._cliente.publish(topico, texto, qos=qos, retain=retain).rc == 0
+        except (RuntimeError, ValueError):
+            return False
+
+    def assinar(self, topico: str, callback):
+        """``callback(topico, texto)``; reassinado automaticamente a cada reconexão."""
+        self._assinaturas[topico] = callback
+        if self._conectado.is_set():
+            self._cliente.subscribe(topico, qos=1)
+
+    def _ao_receber(self, cliente, userdata, msg):
+        import paho.mqtt.client as mqtt
+        for topico, cb in self._assinaturas.items():
+            if mqtt.topic_matches_sub(topico, msg.topic):
+                try:
+                    cb(msg.topic, msg.payload.decode("utf-8", "replace"))
+                except Exception:
+                    log.exception("Erro ao tratar mensagem de %s", msg.topic)
+
+    @property
+    def conectado(self) -> bool:
+        return self._conectado.is_set()
 
     def _enviar(self):
         while not self._parar.is_set():

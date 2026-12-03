@@ -66,10 +66,8 @@ def _atributos(sensor: dict) -> dict:
     return {a["name"]: a.get("value") for a in attrs if isinstance(a, dict) and "name" in a}
 
 
-def carregar_calibracao_nvidia(caminho_json) -> dict[str, CameraCalib]:
-    """Lê o calibration JSON do NVIDIA PhysicalAI-SmartSpaces. H vem de P = K[R|t] com Z = 0."""
-    with open(caminho_json, encoding="utf-8") as f:
-        dados = json.load(f)
+def calibs_de_dict_nvidia(dados: dict) -> dict[str, CameraCalib]:
+    """Calibrações do JSON do NVIDIA PhysicalAI-SmartSpaces. H vem de P = K[R|t] com Z = 0."""
     calibs = {}
     for s in dados.get("sensors", []):
         if str(s.get("type", "camera")).lower() != "camera":
@@ -84,6 +82,11 @@ def carregar_calibracao_nvidia(caminho_json) -> dict[str, CameraCalib]:
             int(float(a.get("frameWidth", 1920))), int(float(a.get("frameHeight", 1080))),
             float(a.get("fps", 30.0)), K, Rt)
     return dict(sorted(calibs.items()))
+
+
+def carregar_calibracao_nvidia(caminho_json) -> dict[str, CameraCalib]:
+    with open(caminho_json, encoding="utf-8") as f:
+        return calibs_de_dict_nvidia(json.load(f))
 
 
 def calcular_homografia(pts_img, pts_piso) -> np.ndarray:
@@ -109,16 +112,67 @@ def salvar_homografia(caminho, cam_id, H_img2piso, largura, altura, pts_img=None
     Path(caminho).write_text(json.dumps(dados, indent=2), encoding="utf-8")
 
 
+def calib_de_dict_homografia(d: dict, cam_id_padrao: str | None = None) -> CameraCalib:
+    """Formato de ``salvar_homografia``: {cam_id, largura, altura, H_img2piso 3x3}."""
+    H = np.asarray(d["H_img2piso"], float)
+    if H.shape != (3, 3):
+        raise ValueError(f"H_img2piso precisa ser 3x3 (veio {H.shape})")
+    cam_id = normalizar_cam_id(d.get("cam_id") or cam_id_padrao)
+    if abs(np.linalg.det(H)) < 1e-12:
+        raise ValueError("H_img2piso é singular (não inversível)")
+    return CameraCalib(cam_id, np.linalg.inv(H), H, int(d.get("largura", 1920)), int(d.get("altura", 1080)),
+                       float(d.get("fps", 30.0)))
+
+
 def carregar_homografias(diretorio) -> dict[str, CameraCalib]:
     """Lê <diretorio>/*.json no formato de ``salvar_homografia``."""
     calibs = {}
     for arq in sorted(Path(diretorio).glob("*.json")):
-        d = json.loads(arq.read_text(encoding="utf-8"))
-        H = np.asarray(d["H_img2piso"], float)
-        cam_id = normalizar_cam_id(d.get("cam_id", arq.stem))
-        calibs[cam_id] = CameraCalib(cam_id, np.linalg.inv(H), H, int(d.get("largura", 1920)),
-                                     int(d.get("altura", 1080)), float(d.get("fps", 30.0)))
+        c = calib_de_dict_homografia(json.loads(arq.read_text(encoding="utf-8")), arq.stem)
+        calibs[c.cam_id] = c
     return calibs
+
+
+def validar_calibracao(calib: CameraCalib, cam_id_esperado: str | None = None) -> CameraCalib:
+    """Levanta ``ValueError`` (mensagem em português) se a calibração não servir para a projeção."""
+    if cam_id_esperado and normalizar_cam_id(cam_id_esperado) != calib.cam_id:
+        raise ValueError(f"O arquivo é da câmera {calib.cam_id}, não de {normalizar_cam_id(cam_id_esperado)}")
+    if calib.largura <= 0 or calib.altura <= 0:
+        raise ValueError("Largura e altura precisam ser maiores que zero")
+    H = np.asarray(calib.H_img2piso, float)
+    if H.shape != (3, 3) or not np.all(np.isfinite(H)) or abs(np.linalg.det(H)) < 1e-12:
+        raise ValueError("A homografia precisa ser 3x3, finita e inversível")
+    _, w = projetar_pontos(H, [[calib.largura / 2, calib.altura * 0.9]])
+    if not w[0] > 0:
+        raise ValueError("O chão perto do centro da imagem projeta atrás da câmera: homografia com sinal "
+                         "invertido ou pontos errados")
+    return calib
+
+
+def calib_de_upload(dados: dict, cam_id: str) -> tuple[CameraCalib, str]:
+    """Aceita o JSON do dataset NVIDIA (``sensors``) ou o de homografia (``H_img2piso``)."""
+    if not isinstance(dados, dict):
+        raise ValueError("O arquivo precisa ser um objeto JSON")
+    cam_id = normalizar_cam_id(cam_id)
+    if "sensors" in dados:
+        calibs = calibs_de_dict_nvidia(dados)
+        if cam_id not in calibs:
+            raise ValueError(f"A câmera {cam_id} não está no arquivo (há {', '.join(list(calibs)[:6])}...)")
+        return validar_calibracao(calibs[cam_id], cam_id), "nvidia"
+    if "H_img2piso" in dados:
+        return validar_calibracao(calib_de_dict_homografia(dados, cam_id), cam_id), "homografia"
+    raise ValueError("Formato não reconhecido: esperado 'sensors' (NVIDIA) ou 'H_img2piso' (homografia)")
+
+
+def calib_para_dict(calib: CameraCalib, origem: str = "upload") -> dict:
+    """Forma armazenada (data-model.md, Câmera.calibracao): H achatada em 9 números."""
+    return {"formato": "homografia", "H_img2piso": [float(v) for v in np.asarray(calib.H_img2piso).ravel()],
+            "largura": int(calib.largura), "altura": int(calib.altura), "origem": origem}
+
+
+def calib_de_armazenada(cam_id: str, d: dict) -> CameraCalib:
+    H = np.asarray(d["H_img2piso"], float).reshape(3, 3)
+    return CameraCalib(normalizar_cam_id(cam_id), np.linalg.inv(H), H, int(d["largura"]), int(d["altura"]))
 
 
 def carregar_calibracoes(cfg_calib: dict) -> dict[str, CameraCalib]:
