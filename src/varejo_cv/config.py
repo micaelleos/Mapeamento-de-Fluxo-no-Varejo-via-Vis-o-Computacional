@@ -57,7 +57,8 @@ PADRAO: dict[str, Any] = {
                 "trilha_ao_vivo_s": 10.0, "fila_pre_cena": 50, "cache_analise_s": 30.0,
                 "client_id": "varejo-backend"},
     "armazenamento": {"tipo": "memoria", "credenciais": None, "projeto": None},   # memoria | firestore
-    "auth": {"modo": "firebase"},                                                # firebase | desligado
+    "auth": {"modo": "firebase",                                                 # firebase | desligado
+             "permitidos": []},  # e-mails ou "@dominio" (lista ou texto com vírgulas); vazio = qualquer usuário do projeto
     "api": {"host": "0.0.0.0", "porta": 8080, "cors_origens": []},
 }
 

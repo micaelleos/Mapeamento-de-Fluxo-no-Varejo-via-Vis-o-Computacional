@@ -26,6 +26,8 @@ armazenamento:
   projeto: ${FIREBASE_PROJETO:-}
   credenciais: ${GOOGLE_APPLICATION_CREDENTIALS:-}
 
-auth: {modo: firebase}
+auth:
+  modo: firebase
+  permitidos: ${AUTH_PERMITIDOS:-}     # e-mails ou @dominio separados por vírgula (obrigatório com login Google)
 api:
   cors_origens: ${CORS_ORIGENS:-}

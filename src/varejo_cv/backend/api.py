@@ -40,6 +40,21 @@ def _verificar_token_firebase(token: str) -> dict:
     return auth.verify_id_token(token)
 
 
+def lista_permitidos(valor) -> list[str]:
+    if not valor:
+        return []
+    itens = valor.split(",") if isinstance(valor, str) else valor
+    return [str(i).strip().lower() for i in itens if str(i).strip()]
+
+
+def email_permitido(email: str | None, permitidos: list[str]) -> bool:
+    """Vazio = qualquer usuário autenticado. Itens: e-mail exato ou "@dominio"."""
+    if not permitidos:
+        return True
+    email = (email or "").lower()
+    return any(email == p or (p.startswith("@") and email.endswith(p)) for p in permitidos)
+
+
 def criar_app(registro: RegistroLojas, assinante, cfg: dict, iniciar_assinante: bool = True) -> FastAPI:
     @asynccontextmanager
     async def ciclo(app: FastAPI):
@@ -53,6 +68,9 @@ def criar_app(registro: RegistroLojas, assinante, cfg: dict, iniciar_assinante: 
     app.state.verificar_token = _verificar_token_firebase
     app.state.relogio = time.time
     cache_lock = threading.Lock()
+    permitidos = lista_permitidos(cfg["auth"].get("permitidos"))
+    if cfg["auth"]["modo"] == "firebase" and not permitidos:
+        log.warning("auth.permitidos vazio: qualquer conta do Firebase Auth do projeto acessa a API")
     if cfg["api"].get("cors_origens"):
         origens = cfg["api"]["cors_origens"]
         if isinstance(origens, str):
@@ -67,9 +85,14 @@ def criar_app(registro: RegistroLojas, assinante, cfg: dict, iniciar_assinante: 
         if not cab.lower().startswith("bearer "):
             raise HTTPException(401, "Autenticação necessária")
         try:
-            return app.state.verificar_token(cab[7:].strip())
+            usuario = app.state.verificar_token(cab[7:].strip())
         except Exception:
             raise HTTPException(401, "Token inválido ou expirado")
+        if not email_permitido(usuario.get("email"), permitidos):
+            raise HTTPException(403, "Esta conta não tem acesso. Peça ao administrador para incluir seu e-mail.")
+        if usuario.get("email") and usuario.get("email_verified") is False and permitidos:
+            raise HTTPException(403, "Confirme seu e-mail antes de entrar.")
+        return usuario
 
     def estado_da_loja(loja: str, _u: dict = Depends(usuario_autenticado)) -> EstadoLoja:
         e = registro.obter(loja)

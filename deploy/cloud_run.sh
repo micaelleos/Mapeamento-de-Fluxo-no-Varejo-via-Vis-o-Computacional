@@ -30,7 +30,7 @@ gcloud builds submit --config "$CB" .
 gcloud run deploy "$SERVICO" \
   --image "$IMAGEM" --region "$REGIAO" --allow-unauthenticated \
   --min-instances 1 --max-instances 1 --no-cpu-throttling --cpu 1 --memory 1Gi \
-  --set-env-vars "^;^CONFIG=configs/backend_nuvem.yaml;FIREBASE_PROJETO=${PROJETO};LOJA=${LOJA};CORS_ORIGENS=${CORS_ORIGENS};PLANTA_LIMITES=${PLANTA_LIMITES:-auto};CALIBRACAO_ARQUIVO=${CALIBRACAO_ARQUIVO:-};MQTT_PORTA=8883;MQTT_TLS=true" \
+  --set-env-vars "^;^CONFIG=configs/backend_nuvem.yaml;FIREBASE_PROJETO=${PROJETO};LOJA=${LOJA};CORS_ORIGENS=${CORS_ORIGENS};PLANTA_LIMITES=${PLANTA_LIMITES:-auto};CALIBRACAO_ARQUIVO=${CALIBRACAO_ARQUIVO:-};AUTH_PERMITIDOS=${AUTH_PERMITIDOS:-};MQTT_PORTA=8883;MQTT_TLS=true" \
   --set-secrets "MQTT_HOST=${SEGREDO_MQTT_HOST}:latest,MQTT_USUARIO_BACKEND=${SEGREDO_MQTT_USUARIO}:latest,MQTT_SENHA_BACKEND=${SEGREDO_MQTT_SENHA}:latest"
 
 URL=$(gcloud run services describe "$SERVICO" --region "$REGIAO" --format 'value(status.url)')

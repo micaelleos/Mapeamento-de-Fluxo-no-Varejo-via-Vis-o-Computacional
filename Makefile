@@ -25,6 +25,8 @@ segredos: checar ## Grava host/usuário/senha do broker (do .env, usuário do BA
 	bash deploy/segredos.sh
 
 permissoes: checar ## Dá à conta do Cloud Run acesso ao Firestore e aos segredos
+	@# a conta de serviço padrão (usada pelo Cloud Run) só existe depois de ativar a API do Compute
+	gcloud services enable compute.googleapis.com run.googleapis.com --project $(PROJETO)
 	@NUM=$$(gcloud projects describe $(PROJETO) --format='value(projectNumber)'); \
 	SA="$$NUM-compute@developer.gserviceaccount.com"; \
 	for papel in roles/datastore.user roles/secretmanager.secretAccessor; do \

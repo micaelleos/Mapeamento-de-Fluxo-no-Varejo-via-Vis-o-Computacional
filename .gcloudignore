@@ -1,0 +1,11 @@
+# Envio para o Cloud Build (backend/Dockerfile): só o necessário para a imagem do backend.
+*
+!pyproject.toml
+!README.md
+!src/
+!src/**
+!configs/
+!configs/**
+!backend/
+!backend/**
+**/__pycache__/

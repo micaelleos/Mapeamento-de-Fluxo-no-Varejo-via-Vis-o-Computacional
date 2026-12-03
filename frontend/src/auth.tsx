@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { initializeApp } from "firebase/app";
 import {
-  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, type Auth, type User,
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, sendPasswordResetEmail, type Auth, type User,
 } from "firebase/auth";
 
 const env = import.meta.env;
@@ -31,6 +31,7 @@ type Sessao = {
   email: string | null;
   autenticado: boolean;
   entrar: (email: string, senha: string) => Promise<void>;
+  entrarComGoogle: () => Promise<void>;
   sair: () => Promise<void>;
   recuperarSenha: (email: string) => Promise<void>;
 };
@@ -56,6 +57,9 @@ export function ProvedorAuth({ children }: { children: ReactNode }) {
     entrar: async (email, senha) => {
       if (auth) await signInWithEmailAndPassword(auth, email, senha);
     },
+    entrarComGoogle: async () => {
+      if (auth) await signInWithPopup(auth, new GoogleAuthProvider());
+    },
     sair: async () => {
       if (auth) await signOut(auth);
     },
@@ -78,5 +82,9 @@ export function mensagemErroAuth(e: unknown): string {
     return "E-mail ou senha incorretos.";
   if (codigo === "auth/too-many-requests") return "Muitas tentativas. Aguarde alguns minutos.";
   if (codigo === "auth/network-request-failed") return "Sem conexão com o Firebase.";
+  if (codigo === "auth/popup-closed-by-user" || codigo === "auth/cancelled-popup-request") return "Login com Google cancelado.";
+  if (codigo === "auth/popup-blocked") return "O navegador bloqueou a janela do Google. Permita pop-ups para este site.";
+  if (codigo === "auth/unauthorized-domain") return "Este endereço não está autorizado no Firebase Auth (Configurações → Domínios autorizados).";
+  if (codigo === "auth/operation-not-allowed") return "Este método de login não está ativado no Firebase.";
   return "Não foi possível entrar. Tente de novo.";
 }

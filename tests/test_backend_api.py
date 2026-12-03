@@ -150,3 +150,18 @@ def test_imagens(ambiente, mensagens_loja):
     _injetar(registro, cfg, mensagens_loja, 2)
     j = c.get("/api/lojas/teste/imagens").json()
     assert j["planta_jpg_b64"] and len(j["cameras"]) == 4 and j["limites"] == [0, 20, 0, 12]
+
+
+def test_lista_de_emails_permitidos(cfg_backend):
+    from varejo_cv.backend.api import email_permitido, lista_permitidos
+    assert lista_permitidos(" A@x.com, @empresa.com ,") == ["a@x.com", "@empresa.com"]
+    assert email_permitido("qualquer@y.com", [])
+    assert email_permitido("a@x.com", ["a@x.com"]) and email_permitido("b@empresa.com", ["@empresa.com"])
+    assert not email_permitido("b@outra.com", ["a@x.com", "@empresa.com"]) and not email_permitido(None, ["a@x.com"])
+    cfg = dict(cfg_backend, auth={"modo": "firebase", "permitidos": "dona@loja.com"})
+    app = criar_app(RegistroLojas(cfg, RepositorioMemoria()), AssinanteFalso(), cfg, iniciar_assinante=False)
+    app.state.verificar_token = lambda t: {"uid": t, "email": f"{t}@loja.com", "email_verified": True}
+    c = TestClient(app)
+    assert c.get("/api/lojas", headers={"Authorization": "Bearer dona"}).status_code == 200
+    r = c.get("/api/lojas", headers={"Authorization": "Bearer intrusa"})
+    assert r.status_code == 403 and "não tem acesso" in r.json()["detail"]
