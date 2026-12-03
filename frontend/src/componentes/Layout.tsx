@@ -2,6 +2,7 @@ import { NavLink, Outlet } from "react-router-dom";
 import { useAuth, MODO_LOCAL } from "../auth";
 import { useLoja } from "../loja";
 import { Logo } from "./Logo";
+import { LinkGitHub } from "./GitHub";
 
 const I = {
   visao: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>,
@@ -31,6 +32,7 @@ export function Layout() {
           <NavLink to="/app/cameras" className={link}>{I.cameras}Câmeras</NavLink>
           <NavLink to="/app/configuracoes" className={link}>{I.config}Configurações</NavLink>
           <NavLink to="/" className="rodape">← Voltar ao site</NavLink>
+          <LinkGitHub tamanho={18} comTexto className="rodape" />
         </nav>
         {lojas.length > 1 && (
           <label className="rotulo-select" style={{ marginTop: 20, padding: "0 8px", color: "#9AA6BA" }}>
