@@ -12,9 +12,13 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
+import logging
+
 import cv2
 
 from .base import Fonte, FramePacket, Instante
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -35,22 +39,27 @@ class CameraArquivo(threading.Thread):
         self.parar = parar or threading.Event()
 
     def run(self):
-        volta = 0
+        volta, erro = 0, None
         try:
             while not self.parar.is_set():
                 n = self._uma_passada(volta)
+                if n is None:
+                    erro = f"não abriu {self.caminho}"
+                    break
                 volta += 1
                 if not self.repetir or n == 0:
                     break
+        except Exception as e:                       # noqa: BLE001 — vira erro da câmera, não da sessão
+            erro = f"{type(e).__name__}: {e}"
         finally:
-            self.fila.put(_Fim(self.cam_id))
+            self.fila.put(_Fim(self.cam_id, erro))
 
-    def _uma_passada(self, volta: int) -> int:
+    def _uma_passada(self, volta: int) -> int | None:
+        """Lê o vídeo uma vez; ``None`` se o arquivo não abre."""
         cap = cv2.VideoCapture(self.caminho)
         if not cap.isOpened():
-            self.fila.put(_Fim(self.cam_id, f"não abriu {self.caminho}"))
-            self.parar.set()
-            return 0
+            cap.release()
+            return None
         n = 0
         try:
             total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or 10**9
@@ -79,10 +88,23 @@ class CameraArquivo(threading.Thread):
         return n
 
 
+def _fps_do_primeiro_que_abre(caminhos) -> float | None:
+    for caminho in caminhos:
+        cap = cv2.VideoCapture(str(caminho))
+        fps = cap.get(cv2.CAP_PROP_FPS) if cap.isOpened() else 0.0
+        cap.release()
+        if fps:
+            return float(fps)
+    return None
+
+
 class FonteArquivos(Fonte):
     """
     Lê ``{cam_id: caminho_do_video}`` em paralelo e entrega um ``Instante`` por frame amostrado,
     já com todas as câmeras daquele frame.
+
+    Uma câmera cujo vídeo não abre (arquivo corrompido, codec não suportado) é descartada com um
+    aviso e fica em ``cameras_com_erro``; as outras seguem. Só levanta erro se nenhuma câmera abrir.
     """
 
     def __init__(self, videos: dict[str, str | Path], fps_amostragem=2.0, inicio_s=0.0, duracao_s=None,
@@ -92,9 +114,7 @@ class FonteArquivos(Fonte):
         faltando = [str(v) for v in self.videos.values() if not v.exists()]
         if faltando:
             raise FileNotFoundError(f"Vídeos não encontrados: {faltando[:3]}")
-        primeiro = cv2.VideoCapture(str(next(iter(self.videos.values()))))
-        self.fps = float(fps_video or primeiro.get(cv2.CAP_PROP_FPS) or 30.0)
-        primeiro.release()
+        self.fps = float(fps_video or _fps_do_primeiro_que_abre(self.videos.values()) or 30.0)
         self.passo = max(1, int(round(self.fps / fps_amostragem)))
         self.frame_ini = int(inicio_s * self.fps)
         self.frame_fim = None if duracao_s is None else self.frame_ini + int(duracao_s * self.fps)
@@ -104,6 +124,7 @@ class FonteArquivos(Fonte):
         self._fila: queue.Queue = queue.Queue(maxsize=tamanho_fila)
         self._parar = threading.Event()
         self._threads: list[CameraArquivo] = []
+        self.cameras_com_erro: dict[str, str] = {}
 
     def __iter__(self):
         cameras = list(self.videos)
@@ -112,7 +133,9 @@ class FonteArquivos(Fonte):
                          for c, v in self.videos.items()]
         for th in self._threads:
             th.start()
+        self.cameras_com_erro = {}
         ativas, ultimo = set(cameras), {c: -1 for c in cameras}
+        alguma_leu = False
         buffer: dict[int, dict[str, FramePacket]] = defaultdict(dict)
         while ativas:
             try:
@@ -122,8 +145,13 @@ class FonteArquivos(Fonte):
             if isinstance(item, _Fim):
                 ativas.discard(item.cam_id)
                 if item.erro:
-                    raise RuntimeError(f"[{item.cam_id}] {item.erro}")
+                    self.cameras_com_erro[item.cam_id] = item.erro
+                    log.warning("[%s] %s — câmera descartada, seguindo com as outras", item.cam_id, item.erro)
+                    if not ativas and not alguma_leu:
+                        raise RuntimeError("nenhuma câmera abriu: " + "; ".join(
+                            f"[{c}] {e}" for c, e in self.cameras_com_erro.items()))
             else:
+                alguma_leu = True
                 buffer[item.frame_idx][item.cam_id] = item
                 ultimo[item.cam_id] = item.frame_idx
             limite = min((ultimo[c] for c in ativas), default=float("inf"))
