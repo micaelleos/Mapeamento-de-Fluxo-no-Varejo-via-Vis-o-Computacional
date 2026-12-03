@@ -174,6 +174,8 @@ function EditorZonas({ loja, zonas, personalizadas, limites, plantaB64 }: { loja
     return null;
   })();
 
+  // rascunho difere do que está salvo? (compara já arredondado, como a tabela mostra)
+  const sujo = JSON.stringify(linhas) !== JSON.stringify(paraLinhas(zonas));
   const montar = (): TZonas => Object.fromEntries(linhas.map((l) => [l.nome.trim(), l.v.map(Number) as [number, number, number, number]]));
   const mudar = (k: number, campo: number | "nome", valor: string) =>
     setLinhas(linhas.map((l, i) => (i !== k ? l : campo === "nome" ? { ...l, nome: valor } : { ...l, v: l.v.map((x, j) => (j === campo ? valor : x)) as Linha["v"] })));
@@ -187,6 +189,20 @@ function EditorZonas({ loja, zonas, personalizadas, limites, plantaB64 }: { loja
         y de {num(y0, 1)} a {num(y1, 1)} (y cresce para baixo). Nada muda até salvar; a análise é recalculada com as zonas novas,
         inclusive para o período passado.
       </p>
+      <div className="acoes">
+        <button className="botao" type="button" disabled={!!erroLocal || !linhas.length || !sujo || salvar.isPending} onClick={() => salvar.mutate(montar())}>
+          {salvar.isPending ? "Salvando…" : "Salvar zonas"}
+        </button>
+        <button className="botao secundario" type="button" onClick={() => setSel(criar([x0, (x0 + x1) / 2, y0, (y0 + y1) / 2]))}>+ Nova zona</button>
+        {sujo && <button className="botao secundario" type="button" onClick={() => { setLinhas(paraLinhas(zonas)); setSel(null); }}>Descartar alterações</button>}
+        {personalizadas && !sujo && (
+          <button className="botao secundario" type="button" disabled={restaurar.isPending} onClick={() => restaurar.mutate()}>Voltar ao padrão</button>
+        )}
+        {erroLocal ? <span className="erro">{erroLocal}</span>
+          : sujo ? <span className="aviso">Alterações não salvas</span>
+          : salvar.isSuccess && !salvar.isPending ? <span className="ok">✓ Zonas salvas</span> : null}
+      </div>
+      <AvisoErro erro={salvar.error ?? restaurar.error} />
       <DesenhoZonas
         limites={limites}
         plantaB64={plantaB64}
@@ -213,18 +229,6 @@ function EditorZonas({ loja, zonas, personalizadas, limites, plantaB64 }: { loja
           </tbody>
         </table>
       </div>
-      <div className="acoes">
-        <button className="botao secundario" type="button" onClick={() => setSel(criar([x0, (x0 + x1) / 2, y0, (y0 + y1) / 2]))}>+ Nova zona</button>
-        <button className="botao" type="button" disabled={!!erroLocal || !linhas.length || salvar.isPending} onClick={() => salvar.mutate(montar())}>
-          {salvar.isPending ? "Salvando…" : "Salvar zonas"}
-        </button>
-        {personalizadas && (
-          <button className="botao secundario" type="button" disabled={restaurar.isPending} onClick={() => restaurar.mutate()}>Voltar ao padrão</button>
-        )}
-        {erroLocal && <span className="erro">{erroLocal}</span>}
-        {salvar.isSuccess && !salvar.isPending && <span className="ok">✓ Zonas salvas</span>}
-      </div>
-      <AvisoErro erro={salvar.error ?? restaurar.error} />
     </section>
   );
 }
