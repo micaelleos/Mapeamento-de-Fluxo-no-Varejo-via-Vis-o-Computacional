@@ -37,7 +37,8 @@ export function DesenhoZonas({ limites, plantaB64, zonas, selecionada, onSelecio
   useEffect(() => {
     const el = svg.current;
     if (!el) return;
-    const obs = new ResizeObserver(() => el.clientWidth && setPxPorM(el.clientWidth / w));
+    // px de tela por metro: escala real do desenho (com "meet" pode ser limitada pela altura)
+    const obs = new ResizeObserver(() => { const a = el.getScreenCTM()?.a; if (a) setPxPorM(a); });
     obs.observe(el);
     return () => obs.disconnect();
   }, [w]);
@@ -122,7 +123,7 @@ export function DesenhoZonas({ limites, plantaB64, zonas, selecionada, onSelecio
       <svg
         ref={svg}
         viewBox={`${x0} ${y0} ${w} ${h}`}
-        preserveAspectRatio="none"
+        preserveAspectRatio="xMidYMid meet"
         style={{ aspectRatio: `${w} / ${h}` }}
         tabIndex={0}
         role="application"
