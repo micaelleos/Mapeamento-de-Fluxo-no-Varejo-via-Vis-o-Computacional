@@ -348,3 +348,13 @@ td.nome { font-weight: 500; }
   .home .recursos li { border-right: 0; padding-left: 0; }
   .home .indicadores { grid-template-columns: 1fr; }
 }
+
+/* ---------- editor de zonas com o mouse ---------- */
+.desenho-zonas {
+  margin-top: 16px; border-radius: 10px; overflow: hidden; background-color: var(--tinta-3);
+  background-image: linear-gradient(#1a263b 1px, transparent 1px), linear-gradient(90deg, #1a263b 1px, transparent 1px);
+  background-size: 30px 30px;
+}
+.desenho-zonas svg { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: none; user-select: none; }
+.desenho-zonas svg:focus-visible { outline: 3px solid var(--violeta); outline-offset: -3px; }
+.editor-zonas tr.selecionada td { background: var(--ciano-claro); }
