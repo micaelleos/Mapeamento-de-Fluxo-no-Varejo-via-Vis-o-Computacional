@@ -31,6 +31,27 @@ def test_fonte_arquivos_sincroniza_cameras(cena):
     assert instantes[0].ts == 1000.0
 
 
+def test_fonte_arquivos_descarta_camera_que_nao_abre(cena, tmp_path):
+    ruim = tmp_path / "camera_0649" / "video.mp4"
+    ruim.parent.mkdir()
+    ruim.write_bytes(b"isto nao e um video")
+    videos = {"camera_0649": ruim, **{c: cena / c / "video.mp4" for c in ["camera_0644", "camera_0645"]}}
+    fonte = FonteArquivos(videos, fps_amostragem=2, duracao_s=3, ts0=1000.0)
+    instantes = list(fonte)
+    assert len(instantes) == 6
+    assert all({p.cam_id for p in i.pacotes} == {"camera_0644", "camera_0645"} for i in instantes)
+    assert np.allclose(np.diff([i.ts for i in instantes]), 0.5)      # fps veio de um vídeo bom
+    assert list(fonte.cameras_com_erro) == ["camera_0649"]
+
+
+def test_fonte_arquivos_erro_se_nenhuma_camera_abre(tmp_path):
+    import pytest
+    ruim = tmp_path / "video.mp4"
+    ruim.write_bytes(b"lixo")
+    with pytest.raises(RuntimeError, match="nenhuma câmera abriu"):
+        list(FonteArquivos({"camera_0001": ruim}, fps_amostragem=2, duracao_s=1))
+
+
 def test_pipeline_conta_pessoas_sem_duplicar(cfg_base, cena, tmp_path):
     cfg = _cfg(cfg_base, tmp_path)
     proc = Processador(cfg)
