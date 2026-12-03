@@ -11,6 +11,10 @@ import { Zonas } from "./paginas/Zonas";
 import { Sistema } from "./paginas/Sistema";
 import { Cameras } from "./paginas/Cameras";
 import { Configuracoes } from "./paginas/Configuracoes";
+import { ComoFunciona } from "./paginas/site/ComoFunciona";
+import { Recursos } from "./paginas/site/Recursos";
+import { Privacidade } from "./paginas/site/Privacidade";
+import { Contato } from "./paginas/site/Contato";
 
 function Protegida({ children }: { children: ReactNode }) {
   const { carregando, autenticado } = useAuth();
@@ -24,6 +28,10 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<Inicio />} />
+      <Route path="/como-funciona" element={<ComoFunciona />} />
+      <Route path="/recursos" element={<Recursos />} />
+      <Route path="/privacidade" element={<Privacidade />} />
+      <Route path="/contato" element={<Contato />} />
       <Route path="/entrar" element={<Entrar />} />
       <Route path="/app" element={<Protegida><Layout /></Protegida>}>
         <Route index element={<Visao />} />
