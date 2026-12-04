@@ -60,20 +60,17 @@ td,th{padding:14px 16px;text-align:left;vertical-align:top;border-bottom:1px sol
 </div>
 <figure style="flex: 1 1 520px; min-width: 0; margin: 0; background: #0B1220; border-radius: 16px; padding: 18px; color: #FFFFFF">
 <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; font-size: 13px">
-<span style="background: #00D1FF; color: #0B1220; font-weight: 700; border-radius: 6px; padding: 6px 12px">Permanência</span>
-<span style="border: 1px solid #3A4A66; border-radius: 6px; padding: 6px 12px">Trânsito</span>
-<span style="border: 1px solid #3A4A66; border-radius: 6px; padding: 6px 12px">Total</span>
+<button type="button" aria-pressed="{{ pressPerm }}" onClick="{{ verPerm }}" style="{{ estiloPerm }}">Permanência</button>
+<button type="button" aria-pressed="{{ pressTrans }}" onClick="{{ verTrans }}" style="{{ estiloTrans }}">Trânsito</button>
+<button type="button" aria-pressed="{{ pressTotal }}" onClick="{{ verTotal }}" style="{{ estiloTotal }}">Total</button>
 <span style="margin-left: auto; color: #9AA6BA; align-self: center">Seg a sex, 10h–20h · ilustrativo</span>
 </div>
 <div style="position: relative; height: 260px; border-radius: 10px; overflow: hidden; background-color: #0E1626; background-image: linear-gradient(#1A263B 1px, transparent 1px), linear-gradient(90deg, #1A263B 1px, transparent 1px); background-size: 28px 28px">
-<div style="position: absolute; left: 10%; top: 18%; width: 24%; height: 64%; border: 1px solid #3A4A66; border-radius: 4px; background: #16213A"></div>
-<div style="position: absolute; left: 44%; top: 18%; width: 10%; height: 64%; border: 1px solid #3A4A66; border-radius: 4px; background: #16213A"></div>
-<div style="position: absolute; left: 30%; top: 30%; width: 22%; height: 40%; background: radial-gradient(closest-side, rgba(255,80,60,0.85), rgba(255,170,0,0.5) 50%, transparent)"></div>
-<div style="position: absolute; left: 64%; top: 20%; width: 30%; height: 50%; background: radial-gradient(closest-side, rgba(255,170,0,0.7), rgba(0,209,255,0.25) 70%, transparent)"></div>
+<canvas ref="{{ refCanvas }}" role="img" aria-label="Animação ilustrativa: pessoas circulam pela planta da loja e o mapa de calor se acumula, separado em permanência e trânsito" style="display: block; width: 100%; height: 260px"></canvas>
 </div>
 <figcaption style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 12px; color: #9AA6BA">
 <span style="display: flex; align-items: center; gap: 8px">menos <span style="display: block; width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #00D1FF, #FFAA00, #FF503C)"></span> mais</span>
-<span>pessoa·segundo por m²</span>
+<span style="display: flex; align-items: center; gap: 12px"><span style="display: flex; align-items: center; gap: 6px"><span style="display: block; width: 8px; height: 8px; border-radius: 50%; background: #00D1FF"></span>andando</span><span style="display: flex; align-items: center; gap: 6px"><span style="display: block; width: 8px; height: 8px; border-radius: 50%; background: #FFAA00"></span>parado</span><span>pessoa·segundo por m²</span></span>
 </figcaption>
 </figure>
 </div>
@@ -145,7 +142,174 @@ td,th{padding:14px 16px;text-align:left;vertical-align:top;border-bottom:1px sol
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2950}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  componentDidMount() {
+    const W = 20, H = 10, NX = 80, NY = 40;
+    this.sim = { W, H, NX, NY, perm: new Float32Array(NX * NY), trans: new Float32Array(NX * NY), agentes: [], t: 0, proxEntrada: 0, vmax: 1 };
+    const k = [];
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const w = Math.exp(-(dx * dx + dy * dy) / (2 * 2.2 * 2.2));
+      if (w > 0.03) k.push([dx, dy, w]);
+    }
+    this.kernel = k;
+    this.reduzido = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (this.reduzido) {
+      for (let i = 0; i < 2400; i++) this.passo(1 / 20);
+      this.desenhar();
+      return;
+    }
+    let ultimo = performance.now();
+    const loop = (agora) => {
+      const dt = Math.min(0.05, (agora - ultimo) / 1000);
+      ultimo = agora;
+      this.passo(dt);
+      this.desenhar();
+      this.raf = requestAnimationFrame(loop);
+    };
+    for (let i = 0; i < 600; i++) this.passo(1 / 20);
+    this.raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { if (this.raf) cancelAnimationFrame(this.raf); }
+  componentDidUpdate() { if (this.reduzido && this.sim) this.desenhar(); }
+  novoAgente() {
+    const s = this.sim;
+    const P = { E: [0.02, 0.93], B1: [0.39, 0.91], B2: [0.6, 0.91], M: [0.39, 0.5], T1: [0.39, 0.09], T2: [0.6, 0.09], L: [0.05, 0.5], LT: [0.05, 0.09], R: [0.6, 0.5], O: [0.79, 0.45], S: [0.96, 0.92] };
+    const rotas = [
+      ['E', 'B1', 'M*', 'T1', 'T2', 'O*', 'S'],
+      ['E', 'B2', 'R', 'O*', 'S'],
+      ['E', 'L', 'LT', 'T1', 'M*', 'B1', 'B2', 'S'],
+      ['E', 'B1', 'B2', 'S'],
+      ['E', 'B1', 'M*', 'B1', 'B2', 'R', 'O*', 'S']
+    ];
+    const r = rotas[Math.floor(Math.random() * rotas.length)];
+    const pts = r.map((n) => {
+      const parar = n.endsWith('*') && Math.random() < 0.75;
+      const b = P[n.replace('*', '')];
+      return { x: (b[0] + (Math.random() - 0.5) * 0.035) * s.W, y: (b[1] + (Math.random() - 0.5) * 0.05) * s.H, parar };
+    });
+    s.agentes.push({ x: pts[0].x, y: pts[0].y, pts, i: 1, v: 1.1 + Math.random() * 0.6, parado: 0, rastro: [] });
+  }
+  passo(dt) {
+    const s = this.sim;
+    s.t += dt;
+    s.proxEntrada -= dt;
+    if (s.proxEntrada <= 0 && s.agentes.length < 14) { this.novoAgente(); s.proxEntrada = 1.2 + Math.random() * 2.2; }
+    const dec = Math.exp(-dt / 45);
+    for (let i = 0; i < s.perm.length; i++) { s.perm[i] *= dec; s.trans[i] *= dec; }
+    s.agentes = s.agentes.filter((a) => {
+      if (a.parado > 0) {
+        a.parado -= dt;
+        a.x += (Math.random() - 0.5) * 0.15 * dt;
+        a.y += (Math.random() - 0.5) * 0.15 * dt;
+      } else {
+        const alvo = a.pts[a.i];
+        const dx = alvo.x - a.x, dy = alvo.y - a.y, d = Math.hypot(dx, dy);
+        const st = a.v * dt;
+        if (d <= st) {
+          a.x = alvo.x; a.y = alvo.y;
+          if (alvo.parar) a.parado = 2.5 + Math.random() * 5;
+          a.i++;
+          if (a.i >= a.pts.length) return false;
+        } else { a.x += (dx / d) * st; a.y += (dy / d) * st; }
+      }
+      this.depositar(a.parado > 0 ? s.perm : s.trans, a.x, a.y, dt);
+      a.rastro.push([a.x, a.y]);
+      if (a.rastro.length > 18) a.rastro.shift();
+      return true;
+    });
+  }
+  depositar(g, x, y, dt) {
+    const s = this.sim;
+    const cx = Math.floor((x / s.W) * s.NX), cy = Math.floor((y / s.H) * s.NY);
+    for (const [dx, dy, w] of this.kernel) {
+      const gx = cx + dx, gy = cy + dy;
+      if (gx >= 0 && gy >= 0 && gx < s.NX && gy < s.NY) g[gy * s.NX + gx] += w * dt;
+    }
+  }
+  cor(t) {
+    const a = [0, 209, 255], b = [255, 170, 0], c = [255, 80, 60];
+    const [p, q, u] = t < 0.5 ? [a, b, t / 0.5] : [b, c, (t - 0.5) / 0.5];
+    return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u];
+  }
+  desenhar() {
+    const cv = this.canvas, s = this.sim;
+    if (!cv || !s) return;
+    const dpr = window.devicePixelRatio || 1;
+    const cw = cv.clientWidth, ch = cv.clientHeight;
+    if (!cw || !ch) return;
+    if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+    const modo = (this.state && this.state.modo) || 'perm';
+    if (!this.off) { this.off = document.createElement('canvas'); this.off.width = s.NX; this.off.height = s.NY; }
+    const octx = this.off.getContext('2d');
+    const img = octx.createImageData(s.NX, s.NY);
+    let mx = 0;
+    const val = (i) => modo === 'perm' ? s.perm[i] : modo === 'trans' ? s.trans[i] : s.perm[i] + s.trans[i];
+    for (let i = 0; i < s.perm.length; i++) { const v = val(i); if (v > mx) mx = v; }
+    s.vmax = Math.max(0.6, s.vmax * 0.98 + mx * 0.02, mx * 0.85);
+    for (let i = 0; i < s.perm.length; i++) {
+      const t = Math.min(1, val(i) / s.vmax);
+      if (t < 0.02) continue;
+      const [r, g, b] = this.cor(t);
+      img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b;
+      img.data[i * 4 + 3] = Math.min(235, Math.sqrt(t) * 235);
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(this.off, 0, 0, cw, ch);
+    const gon = [[0.1, 0.18, 0.24, 0.64, 'Gôndola A'], [0.44, 0.18, 0.1, 0.64, 'Gôndola B'], [0.7, 0.86, 0.2, 0.1, 'Caixas']];
+    ctx.font = '11px Roboto, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const [x, y, w, h, nome] of gon) {
+      ctx.fillStyle = '#16213A'; ctx.strokeStyle = '#3A4A66'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.rect(x * cw + 0.5, y * ch + 0.5, w * cw, h * ch); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#9AA6BA'; ctx.fillText(nome, (x + w / 2) * cw, (y + h / 2) * ch);
+    }
+    const px = (x) => (x / s.W) * cw, py = (y) => (y / s.H) * ch;
+    for (const a of s.agentes) {
+      const parado = a.parado > 0;
+      if (a.rastro.length > 1) {
+        ctx.strokeStyle = parado ? 'rgba(255,170,0,0.35)' : 'rgba(0,209,255,0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        a.rastro.forEach(([x, y], k) => (k ? ctx.lineTo(px(x), py(y)) : ctx.moveTo(px(x), py(y))));
+        ctx.stroke();
+      }
+      ctx.fillStyle = parado ? '#FFAA00' : '#00D1FF';
+      ctx.strokeStyle = '#0B1220'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(px(a.x), py(a.y), 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    const min = Math.floor((s.t % 60) / 60 * 600);
+    const hh = String(10 + Math.floor(min / 60)).padStart(2, '0'), mm = String(min % 60).padStart(2, '0');
+    const txt = this.reduzido ? 'acumulado' : 'ao vivo · ' + hh + ':' + mm;
+    ctx.font = '500 11px Roboto, sans-serif';
+    const tw = ctx.measureText(txt).width + 26;
+    ctx.fillStyle = 'rgba(11,18,32,0.85)';
+    ctx.beginPath(); ctx.rect(cw - tw - 10, 10, tw, 22); ctx.fill();
+    ctx.fillStyle = '#00D1FF';
+    ctx.beginPath(); ctx.arc(cw - tw + 1, 21, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#E5E7EB'; ctx.textAlign = 'left';
+    ctx.fillText(txt, cw - tw + 9, 21);
+  }
+  renderVals() {
+    const modo = (this.state && this.state.modo) || 'perm';
+    const base = 'font: inherit; font-size: 13px; border-radius: 6px; padding: 6px 12px; min-height: 32px; cursor: pointer; ';
+    const ativo = base + 'background: #00D1FF; color: #0B1220; font-weight: 700; border: 1px solid #00D1FF';
+    const inativo = base + 'background: transparent; color: #FFFFFF; font-weight: 400; border: 1px solid #3A4A66';
+    if (!this._ref) this._ref = (el) => { this.canvas = el; };
+    return {
+      refCanvas: this._ref,
+      estiloPerm: modo === 'perm' ? ativo : inativo,
+      estiloTrans: modo === 'trans' ? ativo : inativo,
+      estiloTotal: modo === 'total' ? ativo : inativo,
+      pressPerm: String(modo === 'perm'), pressTrans: String(modo === 'trans'), pressTotal: String(modo === 'total'),
+      verPerm: () => this.setState({ modo: 'perm' }),
+      verTrans: () => this.setState({ modo: 'trans' }),
+      verTotal: () => this.setState({ modo: 'total' })
+    };
+  }
 }
 </script>
 </body>

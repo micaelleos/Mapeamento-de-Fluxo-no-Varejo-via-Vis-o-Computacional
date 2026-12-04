@@ -49,12 +49,23 @@ def test_analise_paridade_streamlit(cfg_base, cfg_backend, mensagens_loja, tmp_p
     zonas_novo = {z["zona"]: z["visitantes"] for z in novo["por_zona"]}
     assert zonas_novo == por_zona.visitantes.astype(int).to_dict()
 
+    # Mapas de calor: as três visões do app.py (total, trânsito, permanência)
+    limites = e.limites
+    for chave, sel in [("heatmap", pontos), ("heatmap_transito", pontos[pontos.estado == "transito"]),
+                       ("heatmap_permanencia", pontos[pontos.estado == "permanencia"])]:
+        grade, _ = A.mapa_de_calor(sel, limites, an["res_grade_m"], an["sigma_m"])
+        g = np.asarray(novo[chave]["grade"])
+        # os pontos dos dois caminhos diferem um pouco (como nos KPIs): compara massa e forma, não célula a célula
+        assert g.sum() == pytest.approx(grade.sum(), rel=0.01), chave
+        assert np.corrcoef(g.ravel(), grade.ravel())[0, 1] > 0.99, chave
+
 
 def test_periodo_vazio_retorna_zeros(cfg_backend):
     e = EstadoLoja("teste", cfg_backend, RepositorioMemoria())
     r = analisar([], e.parametros, {"A": [0, 1, 0, 1]}, (0, 20, 0, 12), 0, 100)
     assert r["kpis"]["visitantes_unicos"] == 0 and r["kpis"]["ocupacao_pico"] == 0
-    assert r["por_zona"][0]["visitantes"] == 0 and r["heatmap"]["max"] == 0.0
+    assert r["por_zona"][0]["visitantes"] == 0
+    assert r["heatmap"]["max"] == r["heatmap_transito"]["max"] == r["heatmap_permanencia"]["max"] == 0.0
     assert r["ocupacao_serie"]["ts"] == []
 
 
@@ -88,4 +99,9 @@ def test_heatmap_e_serie(cfg_backend, mensagens_loja):
     r = _analise(e)
     g = np.asarray(r["heatmap"]["grade"])
     assert g.shape == (48, 80) and r["heatmap"]["max"] > 0
+    gt, gp = np.asarray(r["heatmap_transito"]["grade"]), np.asarray(r["heatmap_permanencia"]["grade"])
+    assert gt.shape == gp.shape == g.shape
+    assert r["heatmap_transito"]["max"] > 0 and r["heatmap_permanencia"]["max"] > 0
+    assert gt + gp == pytest.approx(g, abs=2e-3)            # trânsito + permanência = total
+    assert r["heatmap_transito"]["extent"] == r["heatmap_permanencia"]["extent"] == r["heatmap"]["extent"]
     assert r["ocupacao_serie"]["freq"] == "10s" and len(r["ocupacao_serie"]["ts"]) >= 1

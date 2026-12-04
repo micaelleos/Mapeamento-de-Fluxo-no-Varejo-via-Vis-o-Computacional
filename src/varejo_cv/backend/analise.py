@@ -70,14 +70,24 @@ def analisar(docs: list[dict], parametros: dict, zonas: dict, limites, de: float
         serie = {"freq": freq, "ts": [round(t.timestamp(), 3) for t in s.index],
                  "pessoas": [round(float(v), 3) for v in s.to_numpy()]}
 
-    heatmap = None
+    # Mesmas três visões do dashboard/app.py: total, trânsito (andando) e permanência (paradas)
+    mapas = {"heatmap": None, "heatmap_transito": None, "heatmap_permanencia": None}
     if limites:
-        grade, extent = A.mapa_de_calor(pontos, limites, parametros["res_grade_m"], parametros["sigma_m"])
-        heatmap = {"res_m": float(parametros["res_grade_m"]), "extent": [float(v) for v in extent],
-                   "unidade": "pessoa·s/m²", "grade": np.round(grade, 3).tolist(),
-                   "max": float(grade.max()) if grade.size else 0.0}
+        tem = len(pontos) > 0
+        selecoes = {"heatmap": pontos,
+                    "heatmap_transito": pontos[pontos.estado == "transito"] if tem else pontos,
+                    "heatmap_permanencia": pontos[pontos.estado == "permanencia"] if tem else pontos}
+        for chave, sel in selecoes.items():
+            mapas[chave] = _heatmap(sel, limites, parametros)
     return {"de": float(de), "ate": float(ate), "kpis": kpis, "por_zona": tabela, "zonas": zonas,
-            "ocupacao_serie": serie, "heatmap": heatmap}
+            "ocupacao_serie": serie, **mapas}
+
+
+def _heatmap(pontos, limites, parametros) -> dict:
+    grade, extent = A.mapa_de_calor(pontos, limites, parametros["res_grade_m"], parametros["sigma_m"])
+    return {"res_m": float(parametros["res_grade_m"]), "extent": [float(v) for v in extent],
+            "unidade": "pessoa·s/m²", "grade": np.round(grade, 3).tolist(),
+            "max": float(grade.max()) if grade.size else 0.0}
 
 
 def _num(v):

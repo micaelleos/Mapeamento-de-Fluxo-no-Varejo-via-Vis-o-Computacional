@@ -100,6 +100,7 @@ export interface LinhaZona {
   tempo_total_s: number;
   tempo_medio_por_visitante_s: number;
 }
+export interface MapaCalor { res_m: number; extent: Limites; unidade: string; grade: number[][]; max: number }
 export interface Analise {
   de: number;
   ate: number;
@@ -107,7 +108,12 @@ export interface Analise {
   por_zona: LinhaZona[];
   zonas: Zonas;
   ocupacao_serie: { freq: string | null; ts: number[]; pessoas: number[] };
-  heatmap: { res_m: number; extent: Limites; unidade: string; grade: number[][]; max: number } | null;
+  /** ocupação total */
+  heatmap: MapaCalor | null;
+  /** só pontos andando */
+  heatmap_transito: MapaCalor | null;
+  /** só pontos em parada */
+  heatmap_permanencia: MapaCalor | null;
   config_versao: string;
 }
 

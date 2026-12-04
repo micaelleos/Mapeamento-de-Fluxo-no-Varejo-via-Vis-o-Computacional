@@ -1,5 +1,6 @@
 // docs/design-frontend/Recursos.dc.html
 import { Link } from "react-router-dom";
+import { MapaCalorAnimado } from "../../componentes/MapaCalorAnimado";
 import { PaginaSite } from "../../componentes/Site";
 
 const ZONAS = [
@@ -55,22 +56,7 @@ export function Recursos() {
               <li>Planta reconstruída das próprias câmeras, vista de cima</li>
             </ul>
           </div>
-          <figure className="figura-mapa" style={{ flex: "1 1 520px", minWidth: 0 }}>
-            <div className="abas-fig">
-              <span className="ativa">Permanência</span><span>Trânsito</span><span>Total</span>
-              <span style={{ marginLeft: "auto", border: 0, padding: 0, color: "#9AA6BA", alignSelf: "center" }}>Seg a sex, 10h–20h · ilustrativo</span>
-            </div>
-            <div className="area" role="img" aria-label="Mapa de calor ilustrativo de uma loja">
-              <div className="gondola" style={{ left: "10%", top: "18%", width: "24%", height: "64%" }} />
-              <div className="gondola" style={{ left: "44%", top: "18%", width: "10%", height: "64%" }} />
-              <div style={{ left: "30%", top: "30%", width: "22%", height: "40%", background: "radial-gradient(closest-side, rgba(255,80,60,0.85), rgba(255,170,0,0.5) 50%, transparent)" }} />
-              <div style={{ left: "64%", top: "20%", width: "30%", height: "50%", background: "radial-gradient(closest-side, rgba(255,170,0,0.7), rgba(0,209,255,0.25) 70%, transparent)" }} />
-            </div>
-            <figcaption>
-              <span style={{ display: "flex", alignItems: "center", gap: 8 }}>menos <span className="escala" style={{ width: 120 }} /> mais</span>
-              <span>pessoa·segundo por m²</span>
-            </figcaption>
-          </figure>
+          <MapaCalorAnimado />
         </div>
       </section>
 

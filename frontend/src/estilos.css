@@ -73,6 +73,9 @@ select, input[type="text"], input[type="number"], input[type="email"], input[typ
 .segmentado { display: flex; border: 1px solid var(--borda-forte); border-radius: 8px; overflow: hidden; background: #fff; font-size: 14px; }
 .segmentado button { border: 0; background: none; color: var(--tinta); padding: 0 14px; min-height: 44px; cursor: pointer; }
 .segmentado button[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+.segmentado.escuro { background: transparent; border-color: var(--linha-escura); }
+.segmentado.escuro button { color: #fff; }
+.segmentado.escuro button[aria-pressed="true"] { background: var(--ciano); color: var(--tinta); font-weight: 700; }
 .botao {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   font-size: 14px; font-weight: 700; background: var(--ciano); color: var(--tinta); border: 0;
@@ -271,11 +274,14 @@ td.nome { font-weight: 500; }
 /* recursos: mapa ilustrativo */
 .figura-mapa { margin: 0; background: var(--tinta); border-radius: 16px; padding: 18px; color: #fff; }
 .figura-mapa .abas-fig { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; font-size: 13px; }
-.figura-mapa .abas-fig span { border: 1px solid var(--linha-escura); border-radius: 6px; padding: 6px 12px; }
-.figura-mapa .abas-fig span.ativa { background: var(--ciano); color: var(--tinta); font-weight: 700; border-color: var(--ciano); }
+.figura-mapa .abas-fig button { font: inherit; font-size: 13px; color: #fff; background: transparent; border: 1px solid var(--linha-escura); border-radius: 6px; padding: 6px 12px; min-height: 32px; cursor: pointer; }
+.figura-mapa .abas-fig button:hover { border-color: var(--ciano); }
+.figura-mapa .abas-fig button.ativa { background: var(--ciano); color: var(--tinta); font-weight: 700; border-color: var(--ciano); }
+.figura-mapa .abas-fig .periodo { margin-left: auto; color: var(--menu-texto-2); align-self: center; }
 .figura-mapa .area { position: relative; height: 260px; border-radius: 10px; overflow: hidden; background-color: var(--tinta-3); background-image: linear-gradient(#1a263b 1px, transparent 1px), linear-gradient(90deg, #1a263b 1px, transparent 1px); background-size: 28px 28px; }
-.figura-mapa .area div { position: absolute; }
-.figura-mapa .gondola { border: 1px solid var(--linha-escura); border-radius: 4px; background: var(--tinta-2); }
+.figura-mapa .area canvas { display: block; width: 100%; height: 100%; }
+.figura-mapa .legenda-ponto { display: flex; align-items: center; gap: 6px; }
+.figura-mapa .legenda-ponto > span { display: block; width: 8px; height: 8px; border-radius: 50%; }
 .figura-mapa figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--menu-texto-2); }
 
 /* privacidade */
