@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLoja, PERIODOS } from "../loja";
 import { useAnalise, useAoVivo, useImagens, useStatus } from "../dados";
@@ -19,6 +20,13 @@ export function SeletorPeriodo() {
   );
 }
 
+type TipoMapa = "permanencia" | "transito" | "total";
+const MAPAS: { tipo: TipoMapa; rotulo: string; titulo: string; descricao: string }[] = [
+  { tipo: "permanencia", rotulo: "Permanência", titulo: "permanência", descricao: "onde as pessoas pararam" },
+  { tipo: "transito", rotulo: "Trânsito", titulo: "trânsito", descricao: "por onde as pessoas só passaram" },
+  { tipo: "total", rotulo: "Total", titulo: "ocupação total", descricao: "toda a presença, parada ou andando" },
+];
+
 export const rotuloPeriodo = (m: number) => `últimos ${PERIODOS.find((p) => p.minutos === m)?.rotulo ?? `${m} min`}`;
 
 export function Visao() {
@@ -34,6 +42,10 @@ function VisaoLoja({ loja }: { loja: string }) {
   const k = an.data?.kpis;
   const zonas = [...(an.data?.por_zona ?? [])].sort((a, b) => b.conversao_parada - a.conversao_parada).slice(0, 3);
   const vazio = an.data && k?.visitantes_unicos === 0;
+  const [tipoMapa, setTipoMapa] = useState<TipoMapa>("permanencia");
+  const mapa = MAPAS.find((m) => m.tipo === tipoMapa)!;
+  const heatmap = tipoMapa === "transito" ? an.data?.heatmap_transito
+    : tipoMapa === "permanencia" ? an.data?.heatmap_permanencia : an.data?.heatmap;
 
   return (
     <>
@@ -64,14 +76,22 @@ function VisaoLoja({ loja }: { loja: string }) {
       <div className="linha">
         <section className="painel escuro largo">
           <div className="topo-painel">
-            <h2>Mapa de calor · presença</h2>
+            <h2>Mapa de calor · {mapa.titulo}</h2>
             <Link to="/app/zonas" style={{ color: "#00D1FF", fontSize: 14, fontWeight: 700 }}>Ver zonas →</Link>
           </div>
+          <div className="topo-painel" style={{ margin: "12px 0" }}>
+            <div className="segmentado escuro" role="group" aria-label="Tipo de mapa de calor">
+              {MAPAS.map((m) => (
+                <button key={m.tipo} type="button" aria-pressed={tipoMapa === m.tipo} onClick={() => setTipoMapa(m.tipo)}>{m.rotulo}</button>
+              ))}
+            </div>
+            <p className="descricao" style={{ margin: 0 }}>{mapa.descricao}</p>
+          </div>
           <PlantaCanvas
-            rotulo="Mapa de calor da presença de pessoas sobre a planta da loja"
-            limites={an.data?.heatmap?.extent ?? img.data?.limites}
+            rotulo={`Mapa de calor de ${mapa.titulo} sobre a planta da loja`}
+            limites={heatmap?.extent ?? img.data?.limites}
             plantaB64={img.data?.planta_jpg_b64}
-            heatmap={an.data?.heatmap}
+            heatmap={heatmap}
             zonas={an.data?.zonas}
             opacidadePlanta={0.35}
           />

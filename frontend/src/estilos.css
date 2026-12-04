@@ -73,6 +73,9 @@ select, input[type="text"], input[type="number"], input[type="email"], input[typ
 .segmentado { display: flex; border: 1px solid var(--borda-forte); border-radius: 8px; overflow: hidden; background: #fff; font-size: 14px; }
 .segmentado button { border: 0; background: none; color: var(--tinta); padding: 0 14px; min-height: 44px; cursor: pointer; }
 .segmentado button[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+.segmentado.escuro { background: transparent; border-color: var(--linha-escura); }
+.segmentado.escuro button { color: #fff; }
+.segmentado.escuro button[aria-pressed="true"] { background: var(--ciano); color: var(--tinta); font-weight: 700; }
 .botao {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   font-size: 14px; font-weight: 700; background: var(--ciano); color: var(--tinta); border: 0;

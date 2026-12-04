@@ -62,12 +62,20 @@ Retorna **200**:
                "tempo_total_s": 512.0, "tempo_medio_por_visitante_s": 12.8}],
  "ocupacao_serie": {"freq": "10s", "ts": [1764769131.0], "pessoas": [4.2]},
  "heatmap": {"res_m": 0.25, "extent": [0, 20, 0, 12], "unidade": "pessoa·s/m²",
-             "grade": [[0.0, 0.1]], "max": 3.7}}
+             "grade": [[0.0, 0.1]], "max": 3.7},
+ "heatmap_transito": {"res_m": 0.25, "extent": [0, 20, 0, 12], "unidade": "pessoa·s/m²",
+                      "grade": [[0.0, 0.1]], "max": 2.1},
+ "heatmap_permanencia": {"res_m": 0.25, "extent": [0, 20, 0, 12], "unidade": "pessoa·s/m²",
+                         "grade": [[0.0, 0.0]], "max": 3.2}}
 ```
 
 - `kpis` vem de `analytics.calcular_kpis`, com o mesmo tratamento do `dashboard/app.py`.
 - `ocupacao_*` vem de `instantes`.
 - `heatmap.grade` tem a linha 0 em y mínimo, e os valores são arredondados com 3 casas.
+- `heatmap` é a ocupação total. `heatmap_transito` usa só os pontos andando e `heatmap_permanencia`
+  só os pontos em parada (`analytics.classificar_permanencia`), as mesmas três visões do
+  `dashboard/app.py`. As três têm o mesmo `extent`, e trânsito + permanência = total.
+  Sem limites da cena, as três vêm `null`.
 - Período sem dados: KPIs zerados, listas vazias e grade de zeros.
 - Cache de 30 s por `(loja, minutos, config_versao)`.
 
