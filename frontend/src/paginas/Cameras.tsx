@@ -18,8 +18,9 @@ function CamerasLoja({ loja }: { loja: string }) {
     <>
       <h1>Câmeras · {loja}</h1>
       <p className="subtitulo">
-        {cams.length} câmeras · {calibradas} calibradas. Envie o JSON de calibração de cada câmera: o formato da NVIDIA
-        (<code>calibration_2025_format.json</code>) ou a homografia gerada por <code>scripts/calibrar_homografia.py</code>.
+        {cams.length} câmeras · {calibradas} calibradas. Envie o JSON de calibração de cada câmera: o da NVIDIA
+        (<code>calibration_2025_format.json</code> da cena ou <code>camera_XXXX/calibration.json</code>) ou a homografia
+        gerada por <code>scripts/calibrar_homografia.py</code>.
       </p>
       <AvisoErro erro={cfg.error} />
       {cfg.data && !cams.length && <div className="aviso-topo">A loja ainda não enviou a lista de câmeras. Inicie o servidor da loja.</div>}

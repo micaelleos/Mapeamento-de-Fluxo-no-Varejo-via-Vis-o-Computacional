@@ -124,6 +124,29 @@ def calib_de_dict_homografia(d: dict, cam_id_padrao: str | None = None) -> Camer
                        float(d.get("fps", 30.0)))
 
 
+def calib_de_dict_mtmc2024(d: dict, cam_id: str, largura: int = 1920, altura: int = 1080) -> CameraCalib:
+    """``camera_XXXX/calibration.json`` do MTMC_Tracking_2024: ``homography matrix`` (chão -> imagem, 3x3)
+    e/ou ``camera projection matrix`` (3x4). Não traz id nem resolução: usa ``cam_id`` e 1920x1080
+    (a resolução real é ajustada depois pela cena). A matriz vem normalizada (h33 = 1), o que pode
+    inverter o sinal de w; corrige para que o chão à frente da câmera tenha w > 0."""
+    if "homography matrix" in d:
+        H_piso2img = np.asarray(d["homography matrix"], float)
+    else:
+        P = np.asarray(d["camera projection matrix"], float)
+        if P.shape != (3, 4):
+            raise ValueError(f"camera projection matrix precisa ser 3x4 (veio {P.shape})")
+        H_piso2img = P[:, [0, 1, 3]]
+    if H_piso2img.shape != (3, 3):
+        raise ValueError(f"homography matrix precisa ser 3x3 (veio {H_piso2img.shape})")
+    if abs(np.linalg.det(H_piso2img)) < 1e-12:
+        raise ValueError("homography matrix é singular (não inversível)")
+    H_img2piso = np.linalg.inv(H_piso2img)
+    _, w = projetar_pontos(H_img2piso, [[largura / 2, altura * 0.9]])
+    if w[0] < 0:
+        H_piso2img, H_img2piso = -H_piso2img, -H_img2piso
+    return CameraCalib(normalizar_cam_id(cam_id), H_piso2img, H_img2piso, largura, altura)
+
+
 def carregar_homografias(diretorio) -> dict[str, CameraCalib]:
     """Lê <diretorio>/*.json no formato de ``salvar_homografia``."""
     calibs = {}
@@ -150,7 +173,8 @@ def validar_calibracao(calib: CameraCalib, cam_id_esperado: str | None = None) -
 
 
 def calib_de_upload(dados: dict, cam_id: str) -> tuple[CameraCalib, str]:
-    """Aceita o JSON do dataset NVIDIA (``sensors``) ou o de homografia (``H_img2piso``)."""
+    """Aceita o JSON do dataset NVIDIA (``sensors``, da cena inteira), o ``calibration.json`` por câmera
+    do MTMC_Tracking_2024 (``homography matrix``) ou o de homografia (``H_img2piso``)."""
     if not isinstance(dados, dict):
         raise ValueError("O arquivo precisa ser um objeto JSON")
     cam_id = normalizar_cam_id(cam_id)
@@ -161,7 +185,10 @@ def calib_de_upload(dados: dict, cam_id: str) -> tuple[CameraCalib, str]:
         return validar_calibracao(calibs[cam_id], cam_id), "nvidia"
     if "H_img2piso" in dados:
         return validar_calibracao(calib_de_dict_homografia(dados, cam_id), cam_id), "homografia"
-    raise ValueError("Formato não reconhecido: esperado 'sensors' (NVIDIA) ou 'H_img2piso' (homografia)")
+    if "homography matrix" in dados or "camera projection matrix" in dados:
+        return validar_calibracao(calib_de_dict_mtmc2024(dados, cam_id), cam_id), "nvidia_2024"
+    raise ValueError("Formato não reconhecido: esperado 'sensors' (NVIDIA), 'homography matrix' "
+                     "(calibration.json por câmera) ou 'H_img2piso' (homografia)")
 
 
 def calib_para_dict(calib: CameraCalib, origem: str = "upload") -> dict:
