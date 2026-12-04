@@ -359,3 +359,11 @@ td.nome { font-weight: 500; }
 .desenho-zonas svg { display: block; width: 100%; height: auto; max-height: 65vh; cursor: crosshair; touch-action: none; user-select: none; }
 .desenho-zonas svg:focus-visible { outline: 3px solid var(--violeta); outline-offset: -3px; }
 .editor-zonas tr.selecionada td { background: var(--ciano-claro); }
+
+/* ---------- link do GitHub ---------- */
+.link-github { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.site .site-topo .link-github { color: #e5e7eb; min-width: 44px; min-height: 44px; justify-content: center; }
+.site .site-topo .link-github:hover { color: var(--ciano); }
+.site .site-rodape .link-github { color: var(--menu-texto); }
+.site .site-rodape .link-github:hover { color: var(--ciano); }
+.menu a.link-github.rodape { margin-top: 0; }

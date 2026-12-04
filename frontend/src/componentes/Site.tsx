@@ -2,6 +2,7 @@
 import { useEffect, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { Logo } from "./Logo";
+import { LinkGitHub } from "./GitHub";
 
 // Dados de contato ainda não definidos no design: preencha aqui.
 export const CONTATO = {
@@ -25,7 +26,10 @@ function Cabecalho({ transparente }: { transparente: boolean }) {
           <NavLink to="/privacidade">Privacidade</NavLink>
           <Link to="/app">Ver o produto</Link>
         </nav>
-        <Link className="cta-topo" to="/contato">Agendar demonstração</Link>
+        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+          <LinkGitHub tamanho={22} />
+          <Link className="cta-topo" to="/contato">Agendar demonstração</Link>
+        </div>
       </div>
     </header>
   );
@@ -41,7 +45,10 @@ function Rodape({ home }: { home: boolean }) {
           {home ? <span className="slogan-tag">RETAIL INTELLIGENCE</span> : <span>Entenda o fluxo. Transforme o varejo.</span>}
         </div>
         {home && <span style={{ fontStyle: "italic", color: "#C9D1DE" }}>Entenda o fluxo. Transforme o varejo.</span>}
-        <span>© 2026 VIZORA · {CONTATO.cnpj} · {CONTATO.email}</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+          <span>© 2026 VIZORA · {CONTATO.cnpj} · {CONTATO.email}</span>
+          <LinkGitHub tamanho={18} comTexto />
+        </span>
       </div>
     </footer>
   );
