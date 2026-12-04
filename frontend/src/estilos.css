@@ -271,11 +271,14 @@ td.nome { font-weight: 500; }
 /* recursos: mapa ilustrativo */
 .figura-mapa { margin: 0; background: var(--tinta); border-radius: 16px; padding: 18px; color: #fff; }
 .figura-mapa .abas-fig { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; font-size: 13px; }
-.figura-mapa .abas-fig span { border: 1px solid var(--linha-escura); border-radius: 6px; padding: 6px 12px; }
-.figura-mapa .abas-fig span.ativa { background: var(--ciano); color: var(--tinta); font-weight: 700; border-color: var(--ciano); }
+.figura-mapa .abas-fig button { font: inherit; font-size: 13px; color: #fff; background: transparent; border: 1px solid var(--linha-escura); border-radius: 6px; padding: 6px 12px; min-height: 32px; cursor: pointer; }
+.figura-mapa .abas-fig button:hover { border-color: var(--ciano); }
+.figura-mapa .abas-fig button.ativa { background: var(--ciano); color: var(--tinta); font-weight: 700; border-color: var(--ciano); }
+.figura-mapa .abas-fig .periodo { margin-left: auto; color: var(--menu-texto-2); align-self: center; }
 .figura-mapa .area { position: relative; height: 260px; border-radius: 10px; overflow: hidden; background-color: var(--tinta-3); background-image: linear-gradient(#1a263b 1px, transparent 1px), linear-gradient(90deg, #1a263b 1px, transparent 1px); background-size: 28px 28px; }
-.figura-mapa .area div { position: absolute; }
-.figura-mapa .gondola { border: 1px solid var(--linha-escura); border-radius: 4px; background: var(--tinta-2); }
+.figura-mapa .area canvas { display: block; width: 100%; height: 100%; }
+.figura-mapa .legenda-ponto { display: flex; align-items: center; gap: 6px; }
+.figura-mapa .legenda-ponto > span { display: block; width: 8px; height: 8px; border-radius: 50%; }
 .figura-mapa figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--menu-texto-2); }
 
 /* privacidade */
